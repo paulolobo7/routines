@@ -17,9 +17,20 @@ interface UseTimerReturn {
     progressPercentage: number;
 }
 
+function createCycleId(): string {
+    if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+
+    // Em redes locais HTTP, getRandomValues também está disponível fora de contexto seguro.
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 export function useTimer(
     initialMode: TimerMode = 'focus',
-    onComplete?: (mode: TimerMode, durationMinutes: number) => void
+    onComplete?: (mode: TimerMode, durationMinutes: number, clientSessionId: string) => void
 ): UseTimerReturn {
     const [secondsLeft, setSecondsLeft] = useState(0);
     const [isRunning, setIsRunning] = useState(false);
@@ -28,8 +39,7 @@ export function useTimer(
     // Contador de sessões de foco para saber quando dar pausa longa
     const focusCountRef = useRef(0);
 
-    const hasStartedRef = useRef(false);
-    const hasCompletedRef = useRef(false);
+    const cycleIdRef = useRef<string | null>(null);
     const onCompleteRef = useRef(onComplete);
     useEffect(() => { onCompleteRef.current = onComplete; });
 
@@ -58,7 +68,7 @@ export function useTimer(
     useEffect(() => {
         setSecondsLeft(totalSeconds);
         setIsRunning(false);
-        hasCompletedRef.current = false;
+        cycleIdRef.current = null;
     }, [totalSeconds, currentMode]);
 
     useEffect(() => {
@@ -81,11 +91,11 @@ export function useTimer(
 
     // Lógica de conclusão e transição automática
     useEffect(() => {
-        if (!hasStartedRef.current) return;
-        if (hasCompletedRef.current) return;
+        const clientSessionId = cycleIdRef.current;
+        if (!clientSessionId) return;
 
         if (secondsLeft === 0 && totalSeconds > 0 && !isRunning) {
-            hasCompletedRef.current = true;
+            cycleIdRef.current = null;
 
             const mensagem = currentMode === 'focus'
                 ? 'Pausa merecida! Descanse um pouco antes de voltar ao trabalho.'
@@ -96,7 +106,7 @@ export function useTimer(
                 message: mensagem
             });
 
-            onCompleteRef.current?.(currentMode, totalSeconds / 60);
+            onCompleteRef.current?.(currentMode, totalSeconds / 60, clientSessionId);
 
             // Transição automática de modo
             if (currentMode === 'focus') {
@@ -108,13 +118,11 @@ export function useTimer(
             } else {
                 setCurrentMode('focus');
             }
-            hasStartedRef.current = false;
         }
     }, [secondsLeft, currentMode, notify, totalSeconds, isRunning]);
 
     const start = useCallback(() => {
-        hasStartedRef.current = true;
-        hasCompletedRef.current = false;
+        cycleIdRef.current ??= createCycleId();
         setIsRunning(true);
     }, []);
 
@@ -123,13 +131,12 @@ export function useTimer(
     const reset = useCallback(() => {
         setSecondsLeft(totalSeconds);
         setIsRunning(false);
-        hasCompletedRef.current = false;
+        cycleIdRef.current = null;
     }, [totalSeconds]);
 
     const switchMode = useCallback((mode: TimerMode) => {
         setCurrentMode(mode);
         setIsRunning(false);
-        hasCompletedRef.current = false;
     }, []);
 
     const progressPercentage = totalSeconds > 0 
