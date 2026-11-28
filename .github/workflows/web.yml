@@ -1,0 +1,30 @@
+name: Web
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm exec next typegen && pnpm exec tsc --noEmit
+      - run: pnpm build
+      - name: Verificar páginas no servidor de produção
+        run: |
+          pnpm start --port 3000 > "$RUNNER_TEMP/next.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://localhost:3000/ -o /dev/null
+          node --test test/pages.test.mjs
