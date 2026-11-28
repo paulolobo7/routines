@@ -1,0 +1,192 @@
+/*
+ * Componentes do design system Routines (classes r-*), portados de
+ * components/bundle.css do design. Cada fatia da reestruturação traz
+ * as classes dos componentes que passa a usar.
+ */
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --modo: var(--poente);
+}
+
+@layer components {
+  .r-icone {
+    flex: none;
+  }
+
+  /* Marca */
+  .r-marca {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--texto);
+  }
+  .r-marca__nome {
+    font-family: var(--font-marcellus), serif;
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  /* Botão */
+  .r-botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+    transition: background-color 0.2s, color 0.2s, transform 0.12s;
+  }
+  .r-botao:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .r-botao--papel {
+    background: var(--papel);
+    color: var(--sobre-papel);
+    padding: 0 var(--space-5);
+  }
+  .r-botao--papel:hover:not(:disabled) {
+    background: var(--ambar);
+    color: var(--sobre-acento);
+  }
+  .r-botao--contorno {
+    border: 1px solid var(--linha-forte);
+    color: var(--texto);
+    padding: 0 var(--space-5);
+  }
+  .r-botao--contorno:hover:not(:disabled) {
+    background: var(--texto);
+    color: var(--ceu-900);
+    border-color: var(--texto);
+  }
+  .r-botao--perigo {
+    background: var(--perigo);
+    color: var(--sobre-acento);
+    padding: 0 var(--space-5);
+  }
+  .r-botao--travessao {
+    color: var(--texto);
+    gap: var(--space-2);
+  }
+  .r-botao__traco {
+    width: 16px;
+    height: 1px;
+    background: currentColor;
+    transition: width 0.22s;
+  }
+  .r-botao--travessao:hover:not(:disabled) .r-botao__traco,
+  .r-botao--travessao[aria-pressed='true'] .r-botao__traco {
+    width: 32px;
+  }
+  .r-botao--travessao[aria-pressed='true'] {
+    color: var(--modo);
+  }
+  .r-botao--icone {
+    width: 44px;
+    height: 44px;
+    color: var(--texto);
+  }
+  .r-botao--icone:hover:not(:disabled) {
+    background: var(--linha);
+  }
+  .r-botao:disabled {
+    cursor: not-allowed;
+    background: transparent;
+    color: var(--texto-suave);
+    border: 1px dashed var(--linha-forte);
+    padding: 0 var(--space-5);
+  }
+  .r-botao--grande {
+    min-height: 56px;
+    padding: 0 var(--space-6);
+    font-size: 15px;
+    gap: var(--space-5);
+  }
+  .r-botao--cheio {
+    width: 100%;
+  }
+
+  /* Cabeçalho */
+  .r-cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    height: 88px;
+    padding: 0 var(--space-8);
+  }
+  .r-cab--fundo {
+    background: var(--ceu-900);
+    border-bottom: 1px solid var(--linha);
+  }
+  .r-cab__nav {
+    display: flex;
+    gap: var(--space-8);
+  }
+  .r-cab__item {
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 500;
+    border-bottom: 1px solid transparent;
+  }
+  .r-cab__item:hover {
+    border-bottom-color: var(--linha-forte);
+  }
+  .r-cab__item[aria-current='page'] {
+    border-bottom-color: var(--texto);
+  }
+  .r-cab__acoes {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Barra móvel */
+  .r-barra {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--ceu-900);
+    border-top: 1px solid var(--linha);
+    padding: 0 var(--space-4) env(safe-area-inset-bottom);
+  }
+  .r-barra button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 64px;
+    gap: var(--space-1);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--texto-suave);
+    border-top: 2px solid transparent;
+    margin-top: -1px;
+  }
+  .r-barra button[aria-current='page'] {
+    color: var(--texto);
+    border-top-color: var(--poente);
+  }
+
+  @media (max-width: 767px) {
+    .r-cab {
+      padding: 0 var(--space-4);
+      height: 72px;
+    }
+    .r-cab__nav {
+      display: none;
+    }
+  }
+}

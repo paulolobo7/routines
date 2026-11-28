@@ -2,11 +2,10 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { LogIn, LogOut } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Botao, botaoClasses } from "@/components/routines/botao"
 import { signOut, useSession } from "@/lib/auth-client"
 
-// Login e opcional: sem sessao mostra "Entrar"; com sessao mostra "Sair".
+// Login é opcional: sem sessão mostra "Entrar"; com sessão mostra "Sair".
 export function AuthButton() {
   const router = useRouter()
   const { data: session, isPending } = useSession()
@@ -15,28 +14,22 @@ export function AuthButton() {
 
   if (!session) {
     return (
-      <Button asChild variant="ghost" size="sm" className="h-10 gap-2">
-        <Link href="/login">
-          <LogIn className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Entrar</span>
-        </Link>
-      </Button>
+      <Link href="/login" className={botaoClasses("contorno")}>
+        Entrar
+      </Link>
     )
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="h-10 gap-2"
+    <Botao
+      variante="contorno"
       onClick={async () => {
         await signOut()
         router.refresh()
       }}
       aria-label={`Sair da conta ${session.user.email}`}
     >
-      <LogOut className="h-4 w-4" aria-hidden="true" />
-      <span className="hidden sm:inline">Sair</span>
-    </Button>
+      Sair
+    </Botao>
   )
 }
