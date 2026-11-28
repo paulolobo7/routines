@@ -387,3 +387,28 @@
     }
   }
 }
+
+/* Tela Foco · rodapé */
+@layer components {
+  .r-rodape {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    margin: var(--space-9) var(--space-8) 0;
+    padding: var(--space-6) 0 40px;
+    border-top: 1px solid var(--linha);
+    color: var(--texto-suave);
+    font-size: 13px;
+  }
+
+  @media (max-width: 767px) {
+    .r-rodape {
+      flex-direction: column;
+      align-items: flex-start;
+      margin: var(--space-7) var(--space-4) 0;
+      /* Espaço para a Barra móvel fixa */
+      padding-bottom: calc(64px + var(--space-6) + env(safe-area-inset-bottom));
+    }
+  }
+}
