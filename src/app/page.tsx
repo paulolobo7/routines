@@ -19,6 +19,7 @@ import { TrilhaDeModos } from "@/components/routines/trilha-de-modos"
 import { useTimer } from "@/hooks/useTimer"
 import { useStats } from "@/hooks/useStats"
 import { useActiveTask } from "@/hooks/useActiveTask"
+import { useEhCelular } from "@/hooks/useEhCelular"
 import { useNotification } from "@/hooks/useNotification"
 import { useSettings } from "@/hooks/useSettings"
 import { useStorage } from "@/hooks/useStorage"
@@ -56,6 +57,9 @@ interface AvisoDeSessao {
 export default function Home() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("timer-section")
+  // No celular cada seção é uma tela; a Barra móvel troca entre elas.
+  const ehCelular = useEhCelular()
+  const [telaCelular, setTelaCelular] = useState("timer-section")
   const [aviso, setAviso] = useState<AvisoDeSessao | null>(null)
   // O painel de ajustes abre sobre a abertura, como na Tela Foco.
   const [abertura, setAbertura] = useState<HTMLDivElement | null>(null)
@@ -119,6 +123,7 @@ export default function Home() {
   }, [requestPermission])
 
   useEffect(() => {
+    if (ehCelular) return
     const observer = new IntersectionObserver(
       (entries) => {
         const visibleEntry = entries
@@ -139,7 +144,7 @@ export default function Home() {
     })
 
     return () => observer.disconnect()
-  }, [])
+  }, [ehCelular])
 
   const alternar = useCallback(() => {
     setAviso(null)
@@ -189,6 +194,115 @@ export default function Home() {
 
   const rotuloBotao = isRunning ? "Pausar" : secondsLeft < totalSeconds ? "Continuar" : "Começar a sessão"
 
+  const navegar = (secao: string) => (ehCelular ? setTelaCelular(secao) : scrollToSection(secao))
+
+  const cabecalho = (
+    <DashboardHeader
+      activeSection={ehCelular ? telaCelular : activeSection}
+      onNavigate={navegar}
+      onOpenSettings={() => setIsSettingsOpen(true)}
+    />
+  )
+
+  const trilha = <TrilhaDeModos modo={modo} duracoes={duracoes} onMudar={trocarModo} />
+
+  const arco = (
+    <ArcoDoSol
+      modo={modo}
+      total={totalSeconds}
+      restante={secondsLeft}
+      emAndamento={isRunning}
+      onArrastar={timer.dragTo}
+      onSoltar={timer.endDrag}
+    />
+  )
+
+  const tarefaEmFoco = (
+    <TarefaEmFoco
+      titulo={activeTask?.title}
+      feitos={activeTask?.pomodorosCompleted}
+      planejados={activeTask?.pomodorosNeeded}
+    />
+  )
+
+  const reiniciar = (
+    <Botao variante="travessao" onClick={reset}>
+      Reiniciar
+    </Botao>
+  )
+
+  const avisoDeSessao = aviso ? (
+    <Aviso
+      key={aviso.titulo + stats.focusSessionsToday}
+      modo={aviso.modo}
+      titulo={aviso.titulo}
+      acao={aviso.acao}
+      onAcao={() => {
+        setAviso(null)
+        start()
+      }}
+      onFechar={() => setAviso(null)}
+    >
+      {aviso.texto}
+    </Aviso>
+  ) : null
+
+  const painelDeAjustes = (
+    <SettingsPanel
+      aberto={isSettingsOpen}
+      onFechar={() => setIsSettingsOpen(false)}
+      container={abertura}
+      onSalvo={() => {
+        setAviso(null)
+        pause()
+        reset()
+      }}
+    />
+  )
+
+  if (ehCelular) {
+    // Tela Celular: timer, tarefas e semana como telas separadas, com a Barra móvel fixa.
+    return (
+      <div className={`r-celular r-modo-${modo}`} ref={setAbertura}>
+        {telaCelular === "timer-section" ? (
+          <div id="timer-section" className="r-tela">
+            <Cenario modo={modo} astro={false} veu="topo" ajuste="xMaxYMax slice" className="r-tela__faixa">
+              {cabecalho}
+              <div className="r-tela__ceu">
+                {trilha}
+                {arco}
+              </div>
+            </Cenario>
+            <div className="r-tela__miolo">
+              <Botao
+                tamanho="grande"
+                className="r-botao--cheio"
+                seta={!isRunning}
+                icone={isRunning ? "pausa" : undefined}
+                onClick={alternar}
+              >
+                {isRunning ? "Pausar" : "Começar a sessão"}
+              </Botao>
+              <div className="r-tela__linha">
+                <Lanternas feitas={cycleCount} />
+                {reiniciar}
+              </div>
+              {/* O aviso de fim de sessão ocupa o lugar da tarefa em foco. */}
+              {avisoDeSessao ?? tarefaEmFoco}
+            </div>
+          </div>
+        ) : (
+          <div className="r-tela">
+            {cabecalho}
+            {telaCelular === "tasks-section" ? <TasksChapter celular /> : <WeekChapter stats={stats} celular />}
+          </div>
+        )}
+        <MobileNavigation activeSection={telaCelular} onNavigate={setTelaCelular} />
+        {painelDeAjustes}
+      </div>
+    )
+  }
+
   return (
     <div className={`min-h-screen bg-background text-foreground r-modo-${modo}`}>
       {/* 01 · Abertura da Tela Foco: paisagem viva, título do modo e Arco do sol. */}
@@ -201,11 +315,7 @@ export default function Home() {
           progresso={(1 - secondsLeft / Math.max(1, totalSeconds)) * 0.55}
           className="r-abertura__cena"
         >
-          <DashboardHeader
-            activeSection={activeSection}
-            onNavigate={scrollToSection}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-          />
+          {cabecalho}
           <div className="r-abertura__grade">
             <div className="r-abertura__esq">
               <div key={modo} className="r-abertura__entra">
@@ -213,53 +323,23 @@ export default function Home() {
                   {FRASE[modo]}
                 </Capitulo>
               </div>
-              <TrilhaDeModos modo={modo} duracoes={duracoes} onMudar={trocarModo} />
-              <TarefaEmFoco
-                titulo={activeTask?.title}
-                feitos={activeTask?.pomodorosCompleted}
-                planejados={activeTask?.pomodorosNeeded}
-              />
+              {trilha}
+              {tarefaEmFoco}
               <div className="r-abertura__acoes">
                 <Botao tamanho="grande" seta={!isRunning} icone={isRunning ? "pausa" : undefined} onClick={alternar}>
                   {rotuloBotao}
                 </Botao>
-                <Botao variante="travessao" onClick={reset}>
-                  Reiniciar
-                </Botao>
+                {reiniciar}
               </div>
               <Lanternas feitas={cycleCount} />
               <p className="r-abertura__dica">
                 Arraste o sol para adiantar ou voltar. Espaço inicia ou pausa, R reinicia, 1 a 3 trocam o modo.
               </p>
             </div>
-            <div className="r-abertura__dir">
-              <ArcoDoSol
-                modo={modo}
-                total={totalSeconds}
-                restante={secondsLeft}
-                emAndamento={isRunning}
-                onArrastar={timer.dragTo}
-                onSoltar={timer.endDrag}
-              />
-            </div>
+            <div className="r-abertura__dir">{arco}</div>
           </div>
         </Cenario>
-        {aviso ? (
-          <div className="r-abertura__aviso" key={aviso.titulo + stats.focusSessionsToday}>
-            <Aviso
-              modo={aviso.modo}
-              titulo={aviso.titulo}
-              acao={aviso.acao}
-              onAcao={() => {
-                setAviso(null)
-                start()
-              }}
-              onFechar={() => setAviso(null)}
-            >
-              {aviso.texto}
-            </Aviso>
-          </div>
-        ) : null}
+        {avisoDeSessao ? <div className="r-abertura__aviso">{avisoDeSessao}</div> : null}
       </div>
 
       {/* 02 · Tarefas */}
@@ -273,18 +353,7 @@ export default function Home() {
         <span>Uma rotina clara, uma sessão por vez.</span>
       </footer>
 
-      <MobileNavigation activeSection={activeSection} onNavigate={scrollToSection} />
-
-      <SettingsPanel
-        aberto={isSettingsOpen}
-        onFechar={() => setIsSettingsOpen(false)}
-        container={abertura}
-        onSalvo={() => {
-          setAviso(null)
-          pause()
-          reset()
-        }}
-      />
+      {painelDeAjustes}
     </div>
   )
 }

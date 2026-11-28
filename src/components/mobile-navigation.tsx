@@ -13,10 +13,10 @@ interface MobileNavigationProps {
   onNavigate: (sectionId: string) => void
 }
 
-// Barra móvel do design: fixa no rodapé abaixo de 768px; o item ativo ganha filete poente.
+// Barra móvel do design: fixa no rodapé das telas do celular; o item ativo ganha filete poente.
 export function MobileNavigation({ activeSection, onNavigate }: MobileNavigationProps) {
   return (
-    <nav className="r-barra fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navegação principal">
+    <nav className="r-barra fixed inset-x-0 bottom-0 z-40" aria-label="Navegação principal">
       {SECOES.map((secao) => (
         <button
           key={secao.id}
