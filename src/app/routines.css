@@ -361,3 +361,29 @@
     }
   }
 }
+
+/* Tela Foco · capítulos (02 e 03): duas colunas com space-9 entre capítulos. */
+@layer components {
+  .r-secao {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: var(--space-8);
+    padding: var(--space-9) var(--space-8) 0;
+    align-items: start;
+  }
+  .r-secao--coluna {
+    grid-template-columns: 1fr;
+    gap: var(--space-7);
+  }
+  .r-secao--coluna .r-capitulo {
+    max-width: 640px;
+  }
+
+  @media (max-width: 1023px) {
+    .r-secao {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+      padding: var(--space-7) var(--space-4) 0;
+    }
+  }
+}

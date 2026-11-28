@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { StatsCards } from "@/components/stats-card"
-import { TaskList } from "@/components/task-list"
+import { TasksChapter } from "@/components/tasks-chapter"
 import { SettingsModal } from "@/components/settings-modal"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { MobileNavigation } from "@/components/mobile-navigation"
@@ -259,11 +259,11 @@ export default function Home() {
         ) : null}
       </div>
 
-      {/* 02 e 03 ainda nos componentes antigos; as próximas fatias trazem os capítulos do design. */}
+      {/* 02 · Tarefas */}
+      <TasksChapter />
+
+      {/* 03 ainda no componente antigo; a próxima fatia traz a Serra da semana. */}
       <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-8 px-4 py-6 pb-28 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
-        <section id="tasks-section" className="min-w-0 scroll-mt-24" aria-labelledby="tasks-title">
-          <TaskList />
-        </section>
 
         <section id="stats-section" className="min-w-0 scroll-mt-24" aria-labelledby="stats-title">
           <h2 id="stats-title" className="mb-4 text-xl text-foreground">
