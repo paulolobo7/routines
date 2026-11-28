@@ -297,3 +297,67 @@
     }
   }
 }
+
+/* Tela Foco · abertura (01): grade, espaçamentos e aviso, como no design. */
+@layer components {
+  .r-abertura {
+    position: relative;
+  }
+  .r-abertura__cena {
+    height: 880px;
+  }
+  .r-abertura__grade {
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    gap: var(--space-7);
+    padding: var(--space-4) var(--space-8) 0;
+  }
+  .r-abertura__esq {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    align-items: stretch;
+  }
+  .r-abertura__entra {
+    animation: r-chega 0.45s ease-out;
+  }
+  .r-abertura__acoes {
+    display: flex;
+    gap: var(--space-6);
+    align-items: center;
+  }
+  .r-abertura__dir {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 40px;
+  }
+  .r-abertura__dica {
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--texto);
+  }
+  .r-abertura__aviso {
+    position: absolute;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    width: 460px;
+    max-width: calc(100% - 2 * var(--space-4));
+    z-index: 4;
+  }
+
+  /* Até a fatia do celular, a abertura empilha em telas estreitas. */
+  @media (max-width: 1023px) {
+    .r-abertura__cena {
+      height: auto;
+      min-height: 880px;
+    }
+    .r-abertura__grade {
+      grid-template-columns: minmax(0, 1fr);
+      padding: var(--space-4) var(--space-4) var(--space-7);
+    }
+    .r-abertura__dir {
+      padding-top: 0;
+    }
+  }
+}
