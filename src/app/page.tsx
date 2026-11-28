@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { TasksChapter } from "@/components/tasks-chapter"
 import { WeekChapter } from "@/components/week-chapter"
 import { Marca } from "@/components/routines/marca"
-import { SettingsModal } from "@/components/settings-modal"
+import { SettingsPanel } from "@/components/settings-panel"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { MobileNavigation } from "@/components/mobile-navigation"
 import { ArcoDoSol } from "@/components/routines/arco-do-sol"
@@ -57,6 +57,8 @@ export default function Home() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("timer-section")
   const [aviso, setAviso] = useState<AvisoDeSessao | null>(null)
+  // O painel de ajustes abre sobre a abertura, como na Tela Foco.
+  const [abertura, setAbertura] = useState<HTMLDivElement | null>(null)
   const [tasks] = useStorage<Task[]>({
     key: LOCAL_STORAGE_KEYS.tasks,
     initialValue: [],
@@ -190,7 +192,7 @@ export default function Home() {
   return (
     <div className={`min-h-screen bg-background text-foreground r-modo-${modo}`}>
       {/* 01 · Abertura da Tela Foco: paisagem viva, título do modo e Arco do sol. */}
-      <div id="timer-section" className="r-abertura">
+      <div id="timer-section" className="r-abertura" ref={setAbertura}>
         <Cenario
           modo={modo}
           astro={false}
@@ -273,11 +275,15 @@ export default function Home() {
 
       <MobileNavigation activeSection={activeSection} onNavigate={scrollToSection} />
 
-      <SettingsModal
-        open={isSettingsOpen}
-        onOpenChange={setIsSettingsOpen}
-        isTimerRunning={timer.isRunning}
-        onPauseTimer={timer.pause}
+      <SettingsPanel
+        aberto={isSettingsOpen}
+        onFechar={() => setIsSettingsOpen(false)}
+        container={abertura}
+        onSalvo={() => {
+          setAviso(null)
+          pause()
+          reset()
+        }}
       />
     </div>
   )
