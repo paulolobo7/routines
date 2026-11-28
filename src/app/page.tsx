@@ -1,8 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { StatsCards } from "@/components/stats-card"
 import { TasksChapter } from "@/components/tasks-chapter"
+import { WeekChapter } from "@/components/week-chapter"
+import { Marca } from "@/components/routines/marca"
 import { SettingsModal } from "@/components/settings-modal"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { MobileNavigation } from "@/components/mobile-navigation"
@@ -262,16 +263,13 @@ export default function Home() {
       {/* 02 · Tarefas */}
       <TasksChapter />
 
-      {/* 03 ainda no componente antigo; a próxima fatia traz a Serra da semana. */}
-      <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-8 px-4 py-6 pb-28 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
+      {/* 03 · Semana */}
+      <WeekChapter stats={stats} />
 
-        <section id="stats-section" className="min-w-0 scroll-mt-24" aria-labelledby="stats-title">
-          <h2 id="stats-title" className="mb-4 text-xl text-foreground">
-            Estatísticas de foco
-          </h2>
-          <StatsCards stats={stats} />
-        </section>
-      </main>
+      <footer className="r-rodape">
+        <Marca size={28} />
+        <span>Uma rotina clara, uma sessão por vez.</span>
+      </footer>
 
       <MobileNavigation activeSection={activeSection} onNavigate={scrollToSection} />
 
