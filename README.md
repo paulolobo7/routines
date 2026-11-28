@@ -13,12 +13,12 @@
 
 ## ✨ Features
 
-- **⏱ Timer Pomodoro** — Sessões de foco, pausa curta e pausa longa com progresso visual circular
+- **⏱ Timer Pomodoro** — Sessões de foco, pausa curta e pausa longa com o Arco do sol: o sol cruza o céu conforme a sessão avança e pode ser arrastado
 - **🔄 Transição automática** — Ao terminar uma sessão, o timer muda automaticamente para o próximo modo
 - **📋 Gerenciamento de Tarefas** — Criar, editar, deletar e vincular tarefas aos ciclos de pomodoro
 - **📊 Estatísticas** — Tempo focado, sessões completadas, streak de dias e gráfico dos últimos 7 dias
 - **⌨️ Atalhos de teclado** — `Espaço` (play/pause), `R` (reset), `1/2/3` (trocar modo)
-- **🌙 Dark Mode** — Alternância automática (sistema) ou manual entre temas claro e escuro
+- **🌄 Paisagem viva** — Cada modo tem sua cena ilustrada; temas Entardecer (escuro) e Alvorada (claro)
 - **📱 Responsivo** — Layout adaptado para desktop e mobile com bottom navigation
 - **🔔 Notificações** — Alertas sonoros e push notifications ao completar sessões
 - **💾 Persistência local** — Todos os dados salvos no `localStorage` — funciona offline
@@ -33,8 +33,8 @@
 | **React 19** | UI declarativa com hooks customizados |
 | **TypeScript** | Tipagem estática em todo o projeto |
 | **Tailwind CSS 4** | Estilização utility-first com design tokens customizados |
-| **Radix UI** | Componentes acessíveis (Dialog, Dropdown, Progress) |
-| **Recharts** | Gráficos de estatísticas |
+| **Radix UI** | Dialog acessível do painel de ajustes |
+| **Design system Routines** | Componentes `r-*` portados do design (Cenário, Arco do sol, Serra da semana...) |
 | **Vercel Analytics** | Monitoramento de uso em produção |
 
 ---
@@ -44,20 +44,24 @@
 ```
 app/
 ├── page.tsx              # Página principal (composição dos componentes)
-├── layout.tsx            # Layout raiz com tema e fontes
-└── globals.css           # Design tokens (cores, animações)
+├── layout.tsx            # Layout raiz com tema e fontes (Marcellus e Zen Kaku Gothic New)
+├── globals.css           # Tokens Entardecer/Alvorada e variáveis da aplicação
+└── routines.css          # Classes r-* do design system e layout das telas
 
 components/
-├── pomodoro-timer.tsx    # Timer circular com glow animado
-├── task-list.tsx         # CRUD de tarefas com vinculação ao Pomodoro
-├── stats-card.tsx        # Dashboard de estatísticas
-├── settings-modal.tsx    # Configuração de durações
-├── theme-toggle.tsx      # Alternância de tema
-└── ui/                   # Componentes base (shadcn/ui)
+├── routines/             # Componentes do design (Cenário, Arco do sol, Lista de tarefas, Serra...)
+├── tasks-chapter.tsx     # Capítulo 02 · Tarefas ligado ao localStorage
+├── week-chapter.tsx      # Capítulo 03 · Semana (serra e marcos)
+├── settings-panel.tsx    # Painel de ajustes das durações
+├── dashboard-header.tsx  # Cabeçalho e topo do celular
+├── mobile-navigation.tsx # Barra móvel
+├── auth-form.tsx         # Tela Entrar (entrar e criar conta)
+└── theme-toggle.tsx      # Alternância de tema
 
 hooks/
 ├── useTimer.ts           # Lógica do timer com transição automática de modos
-├── useStats.ts           # Cálculo de estatísticas (streak, média, gráfico)
+├── useStats.ts           # Cálculo de estatísticas (sequência, média, últimos 7 dias)
+├── useEhCelular.ts       # Escolhe as telas do celular abaixo de 768px
 ├── useSettings.ts        # Configurações persistidas do timer
 ├── useStorage.ts         # Abstração genérica do localStorage com sync
 ├── useActiveTask.ts      # Tarefa vinculada ao timer atual
