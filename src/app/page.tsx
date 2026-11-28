@@ -37,8 +37,8 @@ export default function Home() {
   const { requestPermission } = useNotification()
 
   const handleSessionComplete = useCallback(
-    (mode: TimerMode, minutes: number) => {
-      recordSession(mode, minutes, activeTaskId ?? undefined)
+    (mode: TimerMode, minutes: number, clientSessionId: string) => {
+      recordSession(mode, minutes, clientSessionId, activeTaskId ?? undefined)
     },
     [recordSession, activeTaskId]
   )

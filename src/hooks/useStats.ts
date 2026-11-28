@@ -95,10 +95,11 @@ export function useStats() {
     const recordSession = useCallback((
         type: TimerMode, 
         durationMinutes: number,
+        clientSessionId: string,
         taskId?: string
     ) => {
         const newSession: SessionRecord = {
-            id: Date.now().toString(),
+            id: clientSessionId,
             type,
             durationMinutes,
             completedAt: new Date().toISOString(),
