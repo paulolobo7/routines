@@ -468,3 +468,38 @@
     position: fixed;
   }
 }
+
+/* Tela Entrar: formulário à esquerda sobre o véu, no máximo 360px, sem cartão. */
+@layer components {
+  .r-entrar {
+    min-height: 100dvh;
+  }
+  .r-entrar__coluna {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    width: 520px;
+    max-width: 100%;
+    padding: 40px var(--space-8);
+  }
+  .r-entrar__form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: flex-start;
+    max-width: 360px;
+  }
+  .r-entrar__form .r-campo {
+    width: 100%;
+  }
+  .r-entrar__erro {
+    color: var(--perigo);
+    font-weight: 500;
+  }
+
+  @media (max-width: 767px) {
+    .r-entrar__coluna {
+      padding: var(--space-6) var(--space-4);
+    }
+  }
+}
