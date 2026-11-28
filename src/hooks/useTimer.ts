@@ -12,6 +12,12 @@ interface UseTimerReturn {
     pause: () => void;
     reset: () => void;
     switchMode: (mode: TimerMode) => void;
+    // Arrastar o sol: define o tempo restante e pausa a contagem até soltar.
+    dragTo: (secondsLeft: number) => void;
+    endDrag: () => void;
+
+    // Focos concluídos no ciclo atual (0 a 4); com 4 vem a pausa longa.
+    cycleCount: number;
 
     totalSeconds: number;
     progressPercentage: number;
@@ -36,8 +42,9 @@ export function useTimer(
     const [isRunning, setIsRunning] = useState(false);
     const [currentMode, setCurrentMode] = useState<TimerMode>(initialMode);
 
-    // Contador de sessões de foco para saber quando dar pausa longa
-    const focusCountRef = useRef(0);
+    const [isDragging, setIsDragging] = useState(false);
+    // Focos concluídos no ciclo: decide a pausa longa e acende as lanternas.
+    const [cycleCount, setCycleCount] = useState(0);
 
     const cycleIdRef = useRef<string | null>(null);
     const onCompleteRef = useRef(onComplete);
@@ -72,7 +79,7 @@ export function useTimer(
     }, [totalSeconds, currentMode]);
 
     useEffect(() => {
-        if (!isRunning) return;
+        if (!isRunning || isDragging) return;
 
         const interval = setInterval(() => {
             setSecondsLeft(prev => {
@@ -85,7 +92,7 @@ export function useTimer(
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [isRunning]);
+    }, [isRunning, isDragging]);
 
     const { notify } = useNotification();
 
@@ -94,8 +101,9 @@ export function useTimer(
         const clientSessionId = cycleIdRef.current;
         if (!clientSessionId) return;
 
-        if (secondsLeft === 0 && totalSeconds > 0 && !isRunning) {
+        if (secondsLeft === 0 && totalSeconds > 0 && !isDragging) {
             cycleIdRef.current = null;
+            setIsRunning(false);
 
             const mensagem = currentMode === 'focus'
                 ? 'Pausa merecida! Descanse um pouco antes de voltar ao trabalho.'
@@ -110,16 +118,15 @@ export function useTimer(
 
             // Transição automática de modo
             if (currentMode === 'focus') {
-                focusCountRef.current += 1;
-                const nextMode: TimerMode = focusCountRef.current % 4 === 0
-                    ? 'longBreak'
-                    : 'shortBreak';
-                setCurrentMode(nextMode);
+                const done = Math.min(4, cycleCount + 1);
+                setCycleCount(done);
+                setCurrentMode(done >= 4 ? 'longBreak' : 'shortBreak');
             } else {
+                if (currentMode === 'longBreak') setCycleCount(0);
                 setCurrentMode('focus');
             }
         }
-    }, [secondsLeft, currentMode, notify, totalSeconds, isRunning]);
+    }, [secondsLeft, currentMode, notify, totalSeconds, isDragging, cycleCount]);
 
     const start = useCallback(() => {
         cycleIdRef.current ??= createCycleId();
@@ -139,6 +146,15 @@ export function useTimer(
         setIsRunning(false);
     }, []);
 
+    // Arrastar até o fim conclui a sessão; o tempo registrado é a sessão inteira, como no design.
+    const dragTo = useCallback((seconds: number) => {
+        cycleIdRef.current ??= createCycleId();
+        setIsDragging(true);
+        setSecondsLeft(Math.min(totalSeconds, Math.max(0, Math.round(seconds))));
+    }, [totalSeconds]);
+
+    const endDrag = useCallback(() => setIsDragging(false), []);
+
     const progressPercentage = totalSeconds > 0 
         ? 100 - (secondsLeft / totalSeconds) * 100 
         : 0;
@@ -151,6 +167,9 @@ export function useTimer(
         pause,
         reset,
         switchMode,
+        dragTo,
+        endDrag,
+        cycleCount,
         totalSeconds,
         progressPercentage
     };
