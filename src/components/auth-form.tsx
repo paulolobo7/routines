@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Coffee } from "lucide-react"
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { signIn, signUp } from "@/lib/auth-client"
+import { signIn, signUp, useSession } from "@/lib/auth-client"
 
 interface AuthFormProps {
   mode: "login" | "register"
@@ -35,12 +35,17 @@ const COPY = {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter()
+  const { data: session } = useSession()
   const copy = COPY[mode]
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    if (session) router.replace("/")
+  }, [router, session])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -63,7 +68,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         return
       }
 
-      router.push("/")
+      router.replace("/")
       router.refresh()
     } catch {
       setError("Nao foi possivel conectar ao servidor. Tente novamente.")
@@ -71,6 +76,8 @@ export function AuthForm({ mode }: AuthFormProps) {
       setIsLoading(false)
     }
   }
+
+  if (session) return null
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
