@@ -346,7 +346,7 @@
     z-index: 4;
   }
 
-  /* Até a fatia do celular, a abertura empilha em telas estreitas. */
+  /* Entre 768px e 1023px a abertura empilha; abaixo de 768px valem as telas do celular. */
   @media (max-width: 1023px) {
     .r-abertura__cena {
       height: auto;
@@ -410,5 +410,61 @@
       /* Espaço para a Barra móvel fixa */
       padding-bottom: calc(64px + var(--space-6) + env(safe-area-inset-bottom));
     }
+  }
+}
+
+/* Tela Celular: timer, tarefas e semana como telas separadas, com a Barra móvel fixa. */
+@layer components {
+  .r-celular {
+    position: relative;
+    min-height: 100dvh;
+    background: var(--ceu-900);
+    color: var(--texto);
+  }
+  .r-tela {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    /* Espaço para a Barra móvel */
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .r-tela__faixa {
+    height: 480px;
+    flex: none;
+  }
+  .r-tela__ceu {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: var(--space-3) var(--space-4);
+  }
+  .r-tela__miolo {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: var(--space-3) var(--space-4);
+    min-height: 0;
+  }
+  .r-tela__miolo > * {
+    flex: none;
+  }
+  .r-tela__linha {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .r-celular .r-trilha {
+    justify-content: space-between;
+  }
+  .r-celular .r-aviso {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    flex: none;
+  }
+  .r-celular .r-aviso__cena {
+    display: none;
+  }
+  .r-celular .r-sobre {
+    position: fixed;
   }
 }

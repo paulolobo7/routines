@@ -28,7 +28,8 @@ function resumo(tarefas: Tarefa[]) {
 }
 
 // Capítulo 02 da Tela Foco: "O caminho de hoje", ligado às tarefas do localStorage.
-export function TasksChapter() {
+// Na tela do celular, o capítulo vem sem a frase de resumo, como na Tela Celular.
+export function TasksChapter({ celular = false }: { celular?: boolean }) {
   const [tasks, setTasks] = useStorage<Task[]>({ key: LOCAL_STORAGE_KEYS.tasks, initialValue: [] })
   const { activeTaskId, setActiveTask } = useActiveTask()
   const { settings } = useSettings()
@@ -39,10 +40,14 @@ export function TasksChapter() {
     setTasks((prev) => (prev ?? []).map((task) => (task.id === id ? muda(task) : task)))
 
   return (
-    <section id="tasks-section" className="r-secao scroll-mt-6" aria-labelledby="tasks-title">
+    <section
+      id="tasks-section"
+      className={celular ? "r-tela__miolo" : "r-secao scroll-mt-6"}
+      aria-labelledby="tasks-title"
+    >
       <div>
         <Capitulo numero="02" rotulo="Tarefas" titulo="O caminho de hoje" id="tasks-title">
-          {resumo(tarefas)}
+          {celular ? null : resumo(tarefas)}
         </Capitulo>
       </div>
       <ListaDeTarefas

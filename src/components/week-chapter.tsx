@@ -16,17 +16,28 @@ function rotuloDoDia(dia: string) {
 }
 
 // Capítulo 03 da Tela Foco: a serra dos últimos sete dias e os marcos do dia.
-export function WeekChapter({ stats }: { stats: StatsData }) {
+// No celular: título curto, serra compacta e marcos em duas colunas (Tela Celular).
+export function WeekChapter({ stats, celular = false }: { stats: StatsData; celular?: boolean }) {
   const dias = stats.last7Days.map((d) => ({ dia: rotuloDoDia(d.day), minutos: d.minutes }))
   const hoje = dias[dias.length - 1]?.minutos ?? 0
   const ativos = dias.filter((d) => d.minutos)
   const media = ativos.length ? Math.round(ativos.reduce((soma, d) => soma + d.minutos, 0) / ativos.length) : 0
 
   return (
-    <section id="stats-section" className="r-secao r-secao--coluna scroll-mt-6" aria-labelledby="stats-title">
-      <Capitulo numero="03" rotulo="Semana" titulo="Sua serra dos últimos sete dias" id="stats-title" />
-      <SerraDaSemana dias={dias} meta={META_DIARIA_MINUTOS} />
+    <section
+      id="stats-section"
+      className={celular ? "r-tela__miolo" : "r-secao r-secao--coluna scroll-mt-6"}
+      aria-labelledby="stats-title"
+    >
+      <Capitulo
+        numero="03"
+        rotulo="Semana"
+        titulo={celular ? "Sua serra" : "Sua serra dos últimos sete dias"}
+        id="stats-title"
+      />
+      <SerraDaSemana dias={dias} meta={META_DIARIA_MINUTOS} compacto={celular} />
       <Marcos
+        compacto={celular}
         itens={[
           { rotulo: "Foco hoje", valor: formatarMinutos(hoje), nota: "registrado hoje" },
           { rotulo: "Sessões", valor: String(stats.focusSessionsToday), nota: "concluídas hoje" },
