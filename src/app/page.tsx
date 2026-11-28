@@ -134,8 +134,6 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <DashboardHeader
         activeSection={activeSection}
-        currentMode={timer.currentMode}
-        isRunning={timer.isRunning}
         onNavigate={scrollToSection}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
