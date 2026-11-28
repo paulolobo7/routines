@@ -180,13 +180,29 @@
     border-top-color: var(--poente);
   }
 
+  .r-so-celular {
+    display: none;
+  }
+
+  /* Abaixo de 768px o cabeçalho vira o topo da Tela Celular. */
   @media (max-width: 767px) {
     .r-cab {
-      padding: 0 var(--space-4);
-      height: 72px;
+      height: auto;
+      padding: var(--space-4) var(--space-2) var(--space-2) var(--space-4);
     }
-    .r-cab__nav {
+    .r-cab .r-marca__simbolo {
+      width: 30px;
+      height: 30px;
+    }
+    .r-cab__nav,
+    .r-so-desktop {
       display: none;
+    }
+    .r-so-celular {
+      display: inline-flex;
+    }
+    .r-cab__acoes {
+      gap: 0;
     }
   }
 }

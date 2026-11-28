@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { useTheme } from "next-themes"
-import { Moon, Sun } from "lucide-react"
 import { Botao } from "@/components/routines/botao"
 
-// Entardecer (escuro) mostra o sol para ir à Alvorada; Alvorada mostra a lua.
-export function ThemeToggle() {
+// Entardecer (escuro) mostra o sol; Alvorada mostra a lua, como no Cabeçalho do design.
+export function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
@@ -14,16 +13,16 @@ export function ThemeToggle() {
     setMounted(true)
   }, [])
 
-  if (!mounted) return <span className="inline-block size-11" aria-hidden="true" />
+  if (!mounted) return <span className={className} style={{ width: 44, height: 44 }} aria-hidden="true" />
 
-  const isEntardecer = resolvedTheme === "dark"
-  const Icone = isEntardecer ? Sun : Moon
+  const isEntardecer = resolvedTheme !== "light"
 
   return (
     <Botao
       variante="icone"
+      className={className}
+      icone={isEntardecer ? "sol" : "lua"}
       rotulo="Alternar tema"
-      icone={<Icone className="r-icone size-[18px]" strokeWidth={1.5} aria-hidden="true" />}
       onClick={() => setTheme(isEntardecer ? "light" : "dark")}
     />
   )

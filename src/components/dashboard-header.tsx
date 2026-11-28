@@ -1,6 +1,5 @@
 "use client"
 
-import { SlidersHorizontal } from "lucide-react"
 import { AuthButton } from "@/components/auth-button"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Botao } from "@/components/routines/botao"
@@ -13,16 +12,13 @@ interface DashboardHeaderProps {
   onOpenSettings: () => void
 }
 
-// Cabeçalho do design: marca, navegação com sublinhado no item ativo e ações à direita.
-// Fica fixo com fundo céu enquanto a página rola; abaixo de 768px a Barra móvel assume a navegação.
+// Cabeçalho do design: transparente sobre a abertura, marca à esquerda, navegação
+// com sublinhado no item ativo e ações à direita. No celular vira o topo da Tela
+// Celular: marca, ajustes e o ícone de pessoa.
 export function DashboardHeader({ activeSection, onNavigate, onOpenSettings }: DashboardHeaderProps) {
   return (
-    <header className="r-cab r-cab--fundo sticky top-0 z-30">
-      <button
-        type="button"
-        onClick={() => onNavigate("timer-section")}
-        aria-label="Ir para o timer do Routines"
-      >
+    <header className="r-cab relative z-10">
+      <button type="button" onClick={() => onNavigate("timer-section")} aria-label="Ir para o timer do Routines">
         <Marca />
       </button>
 
@@ -41,14 +37,10 @@ export function DashboardHeader({ activeSection, onNavigate, onOpenSettings }: D
       </nav>
 
       <div className="r-cab__acoes">
-        <ThemeToggle />
-        <Botao
-          variante="icone"
-          rotulo="Ajustar durações"
-          icone={<SlidersHorizontal className="r-icone size-[18px]" strokeWidth={1.5} aria-hidden="true" />}
-          onClick={onOpenSettings}
-        />
-        <AuthButton />
+        <ThemeToggle className="r-so-desktop" />
+        <Botao variante="icone" icone="ajustes" rotulo="Ajustar durações" onClick={onOpenSettings} />
+        <AuthButton className="r-so-desktop" />
+        <AuthButton compacto className="r-so-celular" />
       </div>
     </header>
   )
