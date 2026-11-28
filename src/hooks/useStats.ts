@@ -114,7 +114,15 @@ export function useStats() {
                     const tasks = parseTasks(raw)
                     const updated = tasks.map((t) =>
                         t.id === taskId
-                           ? {...t, timeSpentMinutes: (t.timeSpentMinutes || 0) + durationMinutes}
+                           ? {
+                               ...t,
+                               timeSpentMinutes: (t.timeSpentMinutes || 0) + durationMinutes,
+                               // Cada foco concluído acende um pomodoro da tarefa, até o planejado.
+                               pomodorosCompleted: Math.min(
+                                   t.pomodorosNeeded || 1,
+                                   (t.pomodorosCompleted || 0) + 1
+                               ),
+                             }
                            : t
                     )
                     localStorage.setItem(LOCAL_STORAGE_KEYS.tasks, JSON.stringify(updated))
