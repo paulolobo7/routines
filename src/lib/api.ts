@@ -35,6 +35,8 @@ export interface SyncResult {
   created: number
   skipped: number
   tasks: Task[]
+  // clientId (id local do visitante) -> id da tarefa na conta.
+  idMap: Record<string, string>
 }
 
 function toTask({ userId: _userId, clientId: _clientId, updatedAt: _updatedAt, createdAt, ...rest }: ApiTask): Task {
@@ -87,14 +89,20 @@ export const tasksApi = {
     const result = await request<{ created: number; skipped: number; tasks: ApiTask[] }>("/tasks/sync", {
       method: "POST",
       body: {
-        tasks: tasks.map(({ id, createdAt, ...rest }) => ({
-          ...rest,
-          clientId: id,
-          createdAt: new Date(createdAt).toISOString(),
+        tasks: tasks.map(task => ({
+          clientId: task.id,
+          title: task.title.trim(),
+          pomodorosNeeded: task.pomodorosNeeded,
+          pomodorosCompleted: task.pomodorosCompleted,
+          timeSpentMinutes: task.timeSpentMinutes,
+          completed: task.completed,
+          createdAt: new Date(task.createdAt).toISOString(),
         })),
       },
     })
-    return { ...result, tasks: result.tasks.map(toTask) }
+    const idMap: Record<string, string> = {}
+    for (const task of result.tasks) if (task.clientId) idMap[task.clientId] = task.id
+    return { ...result, tasks: result.tasks.map(toTask), idMap }
   },
 }
 

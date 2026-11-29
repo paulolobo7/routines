@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 import { Capitulo } from "@/components/routines/capitulo"
 import { ListaDeTarefas, type Tarefa } from "@/components/routines/lista-de-tarefas"
+import type { useGuestImport } from "@/hooks/useGuestImport"
 import type { useSessionSync } from "@/hooks/useSessionSync"
 import type { useTasks } from "@/hooks/useTasks"
 import { Botao } from "@/components/routines/botao"
@@ -30,13 +31,14 @@ interface TasksChapterProps {
   celular?: boolean
   list: ReturnType<typeof useTasks>
   sync: ReturnType<typeof useSessionSync>
+  guestImport: ReturnType<typeof useGuestImport>
   userId?: string
   focusMinutes: number
   activeTaskId: string | null
   setActiveTask: (id: string | null) => void
 }
 
-export function TasksChapter({ celular = false, list, sync, userId, focusMinutes, activeTaskId, setActiveTask }: TasksChapterProps) {
+export function TasksChapter({ celular = false, list, sync, guestImport, userId, focusMinutes, activeTaskId, setActiveTask }: TasksChapterProps) {
   const tarefas = useMemo(() => list.items.map(paraTarefa), [list.items])
 
   return (
@@ -50,6 +52,22 @@ export function TasksChapter({ celular = false, list, sync, userId, focusMinutes
           {celular ? null : resumo(tarefas)}
         </Capitulo>
       </div>
+      {guestImport.offer && (
+        <div role="region" aria-label="Importar tarefas de visitante">
+          <p>
+            Você tem {guestImport.offer.valid.length} {guestImport.offer.valid.length === 1 ? "tarefa criada" : "tarefas criadas"} como
+            visitante neste navegador. Importar leva para a sua conta; adiar mantém tudo como está.
+          </p>
+          <ul>
+            {guestImport.offer.valid.slice(0, 5).map(task => <li key={task.id}>{task.title}</li>)}
+            {guestImport.offer.valid.length > 5 && <li>e mais {guestImport.offer.valid.length - 5}…</li>}
+          </ul>
+          {guestImport.offer.invalid > 0 && <p>{guestImport.offer.invalid} não podem ser importadas porque fogem dos limites da conta.</p>}
+          <Botao onClick={guestImport.importTasks} disabled={guestImport.running}>{guestImport.running ? "Importando…" : "Importar"}</Botao>
+          <Botao variante="travessao" onClick={guestImport.defer} disabled={guestImport.running}>Adiar</Botao>
+        </div>
+      )}
+      {guestImport.error && <p role="alert">{guestImport.error}</p>}
       {list.error && <p role="alert">{list.error}</p>}
       {sync.invalid > 0 && <p role="alert">{sync.invalid === 1 ? "Um ciclo foi recusado pela API e ficou guardado neste navegador." : `${sync.invalid} ciclos foram recusados pela API e ficaram guardados neste navegador.`}</p>}
       {sync.failure && <p role="alert">{sync.failure === "auth" ? "Sua sessão expirou. Entre de novo para salvar os ciclos concluídos." : "Um ciclo concluído ainda não foi salvo na sua conta."} <Botao variante="travessao" onClick={sync.retry}>Tentar novamente</Botao></p>}
