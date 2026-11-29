@@ -25,6 +25,8 @@ import { useSettings } from "@/hooks/useSettings"
 import { useSession } from "@/lib/auth-client"
 import { useTasks } from "@/hooks/useTasks"
 import { useSessionSync } from "@/hooks/useSessionSync"
+import { useGuestImport } from "@/hooks/useGuestImport"
+import { LOCAL_STORAGE_KEYS } from "@/lib/constants"
 import type { TimerMode } from "@/types"
 
 function getGreeting(): string {
@@ -90,6 +92,19 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
   const recordAccount = sync.record
   const stats = userId ? (sync.stats ?? STATS_VAZIAS) : guest.stats
   const { activeTaskId, setActiveTask } = useActiveTask(userId)
+  const { reload: reloadTasks } = taskList
+  const guestImport = useGuestImport(
+    userId,
+    !sessionPending && !taskList.loading && !taskList.unavailable,
+    useCallback((idMap: Record<string, string>) => {
+      // Preserva a tarefa ativa do visitante: o id local vira o id da conta.
+      try {
+        const guestActive = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.activeTask) ?? "null")
+        if (typeof guestActive === "string" && idMap[guestActive] && !activeTaskId) setActiveTask(idMap[guestActive])
+      } catch {}
+      reloadTasks()
+    }, [activeTaskId, setActiveTask, reloadTasks]),
+  )
   const { requestPermission } = useNotification()
   const settingsState = useSettings(userId)
   const { settings } = settingsState
@@ -321,7 +336,7 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
         ) : (
           <div className="r-tela">
             {cabecalho}
-            {telaCelular === "tasks-section" ? <TasksChapter list={taskList} sync={sync} userId={userId} focusMinutes={settings.focusDuration} celular activeTaskId={activeTaskId} setActiveTask={setActiveTask} /> : <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} celular />}
+            {telaCelular === "tasks-section" ? <TasksChapter list={taskList} sync={sync} guestImport={guestImport} userId={userId} focusMinutes={settings.focusDuration} celular activeTaskId={activeTaskId} setActiveTask={setActiveTask} /> : <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} celular />}
           </div>
         )}
         <MobileNavigation activeSection={telaCelular} onNavigate={setTelaCelular} />
@@ -370,7 +385,7 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
       </div>
 
       {/* 02 · Tarefas */}
-      <TasksChapter list={taskList} sync={sync} userId={userId} focusMinutes={settings.focusDuration} activeTaskId={activeTaskId} setActiveTask={setActiveTask} />
+      <TasksChapter list={taskList} sync={sync} guestImport={guestImport} userId={userId} focusMinutes={settings.focusDuration} activeTaskId={activeTaskId} setActiveTask={setActiveTask} />
 
       {/* 03 · Semana */}
       <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} />
