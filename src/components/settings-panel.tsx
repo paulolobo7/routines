@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Botao } from "@/components/routines/botao"
 import { Campo } from "@/components/routines/campo"
 import { Painel } from "@/components/routines/painel"
-import { useSettings } from "@/hooks/useSettings"
+import type { useSettings } from "@/hooks/useSettings"
 import type { TimerSettings } from "@/types"
 
 const PADRAO: TimerSettings = { focusDuration: 25, shortBreakDuration: 5, longBreakDuration: 15 }
@@ -23,11 +23,13 @@ interface SettingsPanelProps {
   // Salvar pausa o timer e reinicia a sessão atual.
   onSalvo: () => void
   container?: HTMLElement | null
+  state: ReturnType<typeof useSettings>
 }
 
 // Painel "Ajustes · Duração das sessões" da Tela Foco.
-export function SettingsPanel({ aberto, onFechar, onSalvo, container }: SettingsPanelProps) {
-  const { settings, updateFocusDuration, updateShortBreakDuration, updateLongBreakDuration } = useSettings()
+export function SettingsPanel({ aberto, onFechar, onSalvo, container, state }: SettingsPanelProps) {
+  const { settings, browserSettings, save, saving, loading, unavailable, error, reload } = state
+  const diverge = unavailable ? false : JSON.stringify(browserSettings) !== JSON.stringify(settings) && state.timezone !== undefined
   const [rascunho, setRascunho] = useState<TimerSettings>(settings)
   const [abertoAntes, setAbertoAntes] = useState(aberto)
 
@@ -49,11 +51,14 @@ export function SettingsPanel({ aberto, onFechar, onSalvo, container }: Settings
     />
   )
 
-  function salvar() {
+  async function salvar() {
+    const novo: TimerSettings = {
+      focusDuration: limita(rascunho.focusDuration, PADRAO.focusDuration),
+      shortBreakDuration: limita(rascunho.shortBreakDuration, PADRAO.shortBreakDuration),
+      longBreakDuration: limita(rascunho.longBreakDuration, PADRAO.longBreakDuration),
+    }
+    if (!(await save(novo))) return
     onSalvo()
-    updateFocusDuration(limita(rascunho.focusDuration, PADRAO.focusDuration))
-    updateShortBreakDuration(limita(rascunho.shortBreakDuration, PADRAO.shortBreakDuration))
-    updateLongBreakDuration(limita(rascunho.longBreakDuration, PADRAO.longBreakDuration))
     onFechar()
   }
 
@@ -70,13 +75,20 @@ export function SettingsPanel({ aberto, onFechar, onSalvo, container }: Settings
           <Botao variante="travessao" onClick={() => setRascunho(PADRAO)}>
             Restaurar padrões
           </Botao>
-          <Botao onClick={salvar}>Salvar</Botao>
+          <Botao onClick={salvar} disabled={saving || loading || unavailable}>Salvar</Botao>
         </>
       }
     >
       {campo("focusDuration", "Foco")}
       {campo("shortBreakDuration", "Pausa curta")}
       {campo("longBreakDuration", "Pausa longa")}
+      {error && <p role="alert">{error}</p>}
+      {unavailable && !loading && <Botao variante="travessao" onClick={reload}>Recarregar ajustes</Botao>}
+      {state.timezone !== undefined && diverge && (
+        <Botao variante="travessao" onClick={() => setRascunho(browserSettings)}>
+          Usar os valores deste navegador
+        </Botao>
+      )}
     </Painel>
   )
 }

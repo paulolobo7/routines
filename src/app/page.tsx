@@ -91,7 +91,8 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
   const stats = userId ? (sync.stats ?? STATS_VAZIAS) : guest.stats
   const { activeTaskId, setActiveTask } = useActiveTask(userId)
   const { requestPermission } = useNotification()
-  const { settings } = useSettings()
+  const settingsState = useSettings(userId)
+  const { settings } = settingsState
 
   const duracoes = useMemo<Record<Modo, number>>(
     () => ({
@@ -277,6 +278,7 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
       aberto={isSettingsOpen}
       onFechar={() => setIsSettingsOpen(false)}
       container={abertura}
+      state={settingsState}
       onSalvo={() => {
         setAviso(null)
         pause()
@@ -319,7 +321,7 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
         ) : (
           <div className="r-tela">
             {cabecalho}
-            {telaCelular === "tasks-section" ? <TasksChapter list={taskList} sync={sync} userId={userId} celular activeTaskId={activeTaskId} setActiveTask={setActiveTask} /> : <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} celular />}
+            {telaCelular === "tasks-section" ? <TasksChapter list={taskList} sync={sync} userId={userId} focusMinutes={settings.focusDuration} celular activeTaskId={activeTaskId} setActiveTask={setActiveTask} /> : <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} celular />}
           </div>
         )}
         <MobileNavigation activeSection={telaCelular} onNavigate={setTelaCelular} />
@@ -368,7 +370,7 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
       </div>
 
       {/* 02 · Tarefas */}
-      <TasksChapter list={taskList} sync={sync} userId={userId} activeTaskId={activeTaskId} setActiveTask={setActiveTask} />
+      <TasksChapter list={taskList} sync={sync} userId={userId} focusMinutes={settings.focusDuration} activeTaskId={activeTaskId} setActiveTask={setActiveTask} />
 
       {/* 03 · Semana */}
       <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} />

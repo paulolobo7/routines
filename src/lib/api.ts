@@ -120,3 +120,16 @@ export const sessionsApi = {
   record: (input: SessionInput) => request<unknown>("/sessions", { method: "POST", body: input }),
   stats: () => request<SessionStats>("/sessions/stats"),
 }
+
+export interface AccountSettings {
+  focusDuration: number
+  shortBreakDuration: number
+  longBreakDuration: number
+  timezone: string
+}
+
+export const settingsApi = {
+  get: () => request<AccountSettings>("/settings"),
+  // Envia as três durações juntas e preserva o fuso já salvo.
+  put: (settings: AccountSettings) => request<AccountSettings>("/settings", { method: "PUT", body: settings }),
+}
