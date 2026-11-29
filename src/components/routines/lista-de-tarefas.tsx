@@ -143,7 +143,7 @@ interface ListaDeTarefasProps {
   onFocar?: (id: string) => void
   onAcoes?: (id: string) => void
   // Com onAdicionar aparece o campo de nova tarefa.
-  onAdicionar?: (titulo: string) => void
+  onAdicionar?: (titulo: string) => void | Promise<boolean | void>
   onExcluir?: (id: string) => void
   onRegistrar?: (id: string) => void
 }
@@ -199,11 +199,12 @@ export function ListaDeTarefas({
       )}
       <form
         className="r-nova"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault()
           if (!texto.trim()) return
-          onAdicionar(texto.trim())
-          setTexto("")
+          const enviado = texto
+          const salvo = await onAdicionar(enviado.trim())
+          if (salvo !== false) setTexto(atual => atual === enviado ? "" : atual)
         }}
       >
         <input
