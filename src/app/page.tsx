@@ -17,13 +17,14 @@ import { MODO_DO_TIMER, TIMER_DO_MODO, type Modo } from "@/components/routines/m
 import { TarefaEmFoco } from "@/components/routines/tarefa-em-foco"
 import { TrilhaDeModos } from "@/components/routines/trilha-de-modos"
 import { useTimer } from "@/hooks/useTimer"
-import { useStats } from "@/hooks/useStats"
+import { useStats, type StatsData } from "@/hooks/useStats"
 import { useActiveTask } from "@/hooks/useActiveTask"
 import { useEhCelular } from "@/hooks/useEhCelular"
 import { useNotification } from "@/hooks/useNotification"
 import { useSettings } from "@/hooks/useSettings"
 import { useSession } from "@/lib/auth-client"
 import { useTasks } from "@/hooks/useTasks"
+import { useSessionSync } from "@/hooks/useSessionSync"
 import type { TimerMode } from "@/types"
 
 function getGreeting(): string {
@@ -45,6 +46,18 @@ const FRASE: Record<Modo, string> = {
   foco: "Escolha uma tarefa, silencie o resto e acompanhe o sol até o outro lado.",
   curta: "Levante, beba água e deixe os olhos descansarem.",
   longa: "Quatro ciclos feitos. Afaste-se da tela por um tempo.",
+}
+
+const STATS_VAZIAS: StatsData = {
+  focusTimeToday: "0m",
+  sessionsToday: 0,
+  focusSessionsToday: 0,
+  streak: 0,
+  averagePerDay: "0m",
+  last7Days: Array.from({ length: 7 }, (_, i) => ({
+    day: new Date(Date.now() - (6 - i) * 86400000).toLocaleDateString("pt-BR", { weekday: "short" }),
+    minutes: 0,
+  })),
 }
 
 interface AvisoDeSessao {
@@ -70,9 +83,12 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
   const [abertura, setAbertura] = useState<HTMLDivElement | null>(null)
   const taskList = useTasks(userId, sessionPending)
   const tasks = taskList.items
-  const { finishFocus } = taskList
-
-  const { recordSession, stats } = useStats()
+  // Conta: ciclos e pausas vão para a API e a Semana vem dela. Visitante: histórico local.
+  const sync = useSessionSync(userId, sessionPending, taskList.saving, taskList.reload)
+  const guest = useStats()
+  const recordSession = guest.recordSession
+  const recordAccount = sync.record
+  const stats = userId ? (sync.stats ?? STATS_VAZIAS) : guest.stats
   const { activeTaskId, setActiveTask } = useActiveTask(userId)
   const { requestPermission } = useNotification()
   const { settings } = useSettings()
@@ -91,8 +107,11 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
   const handleSessionComplete = useCallback(
     (mode: TimerMode, minutes: number, clientSessionId: string) => {
       const taskId = tasks.find(task => task.id === activeTaskId && !task.completed)?.id
-      recordSession(mode, minutes, clientSessionId, taskId, !userId)
-      if (userId && taskId && mode === "focus") finishFocus(taskId, minutes, clientSessionId)
+      if (userId) {
+        recordAccount({ id: clientSessionId, type: mode, durationMinutes: minutes, taskId: mode === "focus" ? taskId : undefined })
+      } else {
+        recordSession(mode, minutes, clientSessionId, taskId, true)
+      }
 
       // Aviso de fim de sessão com o recorte da paisagem do próximo modo.
       if (mode === "focus") {
@@ -113,7 +132,7 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
         })
       }
     },
-    [recordSession, activeTaskId, cycleBefore, duracoes, tasks, userId, finishFocus]
+    [recordSession, activeTaskId, cycleBefore, duracoes, tasks, userId, recordAccount]
   )
 
   const timer = useTimer("focus", handleSessionComplete)
@@ -300,7 +319,7 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
         ) : (
           <div className="r-tela">
             {cabecalho}
-            {telaCelular === "tasks-section" ? <TasksChapter list={taskList} celular activeTaskId={activeTaskId} setActiveTask={setActiveTask} /> : <WeekChapter stats={stats} celular />}
+            {telaCelular === "tasks-section" ? <TasksChapter list={taskList} sync={sync} userId={userId} celular activeTaskId={activeTaskId} setActiveTask={setActiveTask} /> : <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} celular />}
           </div>
         )}
         <MobileNavigation activeSection={telaCelular} onNavigate={setTelaCelular} />
@@ -349,10 +368,10 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
       </div>
 
       {/* 02 · Tarefas */}
-      <TasksChapter list={taskList} activeTaskId={activeTaskId} setActiveTask={setActiveTask} />
+      <TasksChapter list={taskList} sync={sync} userId={userId} activeTaskId={activeTaskId} setActiveTask={setActiveTask} />
 
       {/* 03 · Semana */}
-      <WeekChapter stats={stats} />
+      <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} />
 
       <footer className="r-rodape">
         <Marca size={28} />

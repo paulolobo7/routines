@@ -17,7 +17,7 @@ function rotuloDoDia(dia: string) {
 
 // Capítulo 03 da Tela Foco: a serra dos últimos sete dias e os marcos do dia.
 // No celular: título curto, serra compacta e marcos em duas colunas (Tela Celular).
-export function WeekChapter({ stats, celular = false }: { stats: StatsData; celular?: boolean }) {
+export function WeekChapter({ stats, erro = false, celular = false }: { stats: StatsData; erro?: boolean; celular?: boolean }) {
   const dias = stats.last7Days.map((d) => ({ dia: rotuloDoDia(d.day), minutos: d.minutes }))
   const hoje = dias[dias.length - 1]?.minutos ?? 0
   const ativos = dias.filter((d) => d.minutos)
@@ -35,6 +35,7 @@ export function WeekChapter({ stats, celular = false }: { stats: StatsData; celu
         titulo={celular ? "Sua serra" : "Sua serra dos últimos sete dias"}
         id="stats-title"
       />
+      {erro && <p role="alert">Não foi possível carregar o resumo da semana.</p>}
       <SerraDaSemana dias={dias} meta={META_DIARIA_MINUTOS} compacto={celular} />
       <Marcos
         compacto={celular}
