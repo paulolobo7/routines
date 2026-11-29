@@ -16,7 +16,7 @@ export function useSessionSync(
   const [loaded, setLoaded] = useState(false)
   const [stats, setStats] = useState<SessionStats | null>(null)
   const [statsError, setStatsError] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<"retry" | "auth" | null>(null)
   const [revision, setRevision] = useState(0)
   const onRecordedRef = useRef(onRecorded)
   useEffect(() => { onRecordedRef.current = onRecorded })
@@ -55,9 +55,9 @@ export function useSessionSync(
   }, [active, revision])
 
   // Envia o primeiro item da fila. O mesmo UUID vai em todas as tentativas.
-  const head = queue[0]
+  const head = queue.find(item => !item.invalid)
   useEffect(() => {
-    if (!active || !loaded || !head || failed || paused || !userId) return
+    if (!active || !loaded || !head || failure || paused || !userId) return
     let current = true
     async function send(item: PendingSession) {
       try {
@@ -68,9 +68,24 @@ export function useSessionSync(
           taskId: item.taskId,
         })
       } catch (cause) {
-        // 409: a API já tem este ciclo, então basta confirmar.
-        if (!(cause instanceof ApiError && cause.code === "SESSION_ALREADY_RECORDED")) {
-          if (current) setFailed(true)
+        const status = cause instanceof ApiError ? cause.status : 0
+        const code = cause instanceof ApiError ? cause.code : ""
+        // 409: a API já tem este ciclo, então basta confirmar e seguir.
+        if (!(status === 409 && code === "SESSION_ALREADY_RECORDED")) {
+          if (!current) return
+          if (status === 404 && code === "TASK_NOT_FOUND") {
+            // A tarefa foi excluída: reenvia sem vínculo, com o mesmo UUID. O foco ainda conta na Semana.
+            update(items => items.map(entry => entry.id === item.id ? { ...entry, taskId: undefined } : entry))
+          } else if (status === 400) {
+            // Dados recusados: marca o item e deixa os demais seguirem.
+            update(items => items.map(entry => entry.id === item.id ? { ...entry, invalid: true } : entry))
+          } else if (status === 401) {
+            // Preserva o item até a mesma conta autenticar de novo.
+            setFailure("auth")
+          } else {
+            // Rede, 429 ou 5xx: mantém para nova tentativa com o mesmo UUID.
+            setFailure("retry")
+          }
           return
         }
       }
@@ -81,7 +96,11 @@ export function useSessionSync(
     }
     void send(head)
     return () => { current = false }
-  }, [active, loaded, head, failed, paused, userId, update])
+  }, [active, loaded, head, failure, paused, userId, update])
 
-  return { stats, statsError, record, failed, retry: () => setFailed(false), pending: queue.length }
+  return {
+    stats, statsError, record, failure, retry: () => setFailure(null),
+    pending: queue.filter(item => !item.invalid).length,
+    invalid: queue.filter(item => item.invalid).length,
+  }
 }

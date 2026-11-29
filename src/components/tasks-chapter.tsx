@@ -52,7 +52,8 @@ export function TasksChapter({ celular = false, list, sync, userId, activeTaskId
         </Capitulo>
       </div>
       {list.error && <p role="alert">{list.error}</p>}
-      {sync.failed && <p role="alert">Um ciclo concluído ainda não foi salvo na sua conta. <Botao variante="travessao" onClick={sync.retry}>Tentar novamente</Botao></p>}
+      {sync.invalid > 0 && <p role="alert">{sync.invalid === 1 ? "Um ciclo foi recusado pela API e ficou guardado neste navegador." : `${sync.invalid} ciclos foram recusados pela API e ficaram guardados neste navegador.`}</p>}
+      {sync.failure && <p role="alert">{sync.failure === "auth" ? "Sua sessão expirou. Entre de novo para salvar os ciclos concluídos." : "Um ciclo concluído ainda não foi salvo na sua conta."} <Botao variante="travessao" onClick={sync.retry}>Tentar novamente</Botao></p>}
       {list.loading ? <p role="status">Carregando tarefas…</p> : list.unavailable ? (
         <Botao variante="contorno" onClick={list.reload}>Recarregar tarefas</Botao>
       ) : (

@@ -7,6 +7,7 @@ export interface PendingSession {
   durationMinutes: number
   taskId?: string
   completedAt: string // ISO 8601 com fuso
+  invalid?: boolean // a API recusou os dados (400): fica guardado e não trava os demais
 }
 
 const keyOf = (userId: string) => `routines:pending-sessions:${userId}`
