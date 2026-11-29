@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { Botao } from "@/components/routines/botao"
+import { Clareira } from "@/components/routines/clareira"
 import { Icone } from "@/components/routines/icone"
 import { Lanterna } from "@/components/routines/lanternas"
 
@@ -163,6 +164,7 @@ export function ListaDeTarefas({
   const [iniciais, setIniciais] = useState<Set<string> | null>(null)
   if (iniciais === null && tarefas.length > 0) setIniciais(new Set(tarefas.map((t) => t.id)))
   const [texto, setTexto] = useState("")
+  const campoNova = useRef<HTMLInputElement>(null)
 
   const chama = (f: ((id: string) => void) | undefined, id: string) => (f ? () => f(id) : undefined)
 
@@ -190,7 +192,10 @@ export function ListaDeTarefas({
     <div className="r-tarefas">
       {lista}
       {tarefas.length ? null : (
-        <p className="r-tarefas__vazio">A clareira está livre. Escreva a primeira tarefa abaixo.</p>
+        // Sem tarefas, a Clareira convida a criar a primeira; a ação leva ao campo abaixo.
+        <Clareira titulo="A clareira está livre" acao="Criar tarefa" onAcao={() => campoNova.current?.focus()}>
+          Crie uma tarefa para vincular à próxima sessão de foco.
+        </Clareira>
       )}
       <form
         className="r-nova"
@@ -202,6 +207,7 @@ export function ListaDeTarefas({
         }}
       >
         <input
+          ref={campoNova}
           className="r-campo__input"
           aria-label="Nova tarefa"
           placeholder="Escreva uma tarefa"
