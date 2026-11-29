@@ -6,7 +6,6 @@ import { ListaDeTarefas, type Tarefa } from "@/components/routines/lista-de-tare
 import type { useSessionSync } from "@/hooks/useSessionSync"
 import type { useTasks } from "@/hooks/useTasks"
 import { Botao } from "@/components/routines/botao"
-import { useSettings } from "@/hooks/useSettings"
 import type { Task } from "@/types"
 
 function paraTarefa(task: Task): Tarefa {
@@ -32,12 +31,12 @@ interface TasksChapterProps {
   list: ReturnType<typeof useTasks>
   sync: ReturnType<typeof useSessionSync>
   userId?: string
+  focusMinutes: number
   activeTaskId: string | null
   setActiveTask: (id: string | null) => void
 }
 
-export function TasksChapter({ celular = false, list, sync, userId, activeTaskId, setActiveTask }: TasksChapterProps) {
-  const { settings } = useSettings()
+export function TasksChapter({ celular = false, list, sync, userId, focusMinutes, activeTaskId, setActiveTask }: TasksChapterProps) {
   const tarefas = useMemo(() => list.items.map(paraTarefa), [list.items])
 
   return (
@@ -71,11 +70,11 @@ export function TasksChapter({ celular = false, list, sync, userId, activeTaskId
               if (!task) return
               // Conta: o registro manual passa pela mesma operação do timer, e a API soma tudo uma vez.
               if (userId) {
-                sync.record({ id: crypto.randomUUID(), type: "focus", durationMinutes: settings.focusDuration, taskId: id })
+                sync.record({ id: crypto.randomUUID(), type: "focus", durationMinutes: focusMinutes, taskId: id })
               } else {
                 void list.update(id, {
                   pomodorosCompleted: Math.min(task.pomodorosNeeded, task.pomodorosCompleted + 1),
-                  timeSpentMinutes: task.timeSpentMinutes + settings.focusDuration,
+                  timeSpentMinutes: task.timeSpentMinutes + focusMinutes,
                 })
               }
             }}
