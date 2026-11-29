@@ -1,4 +1,4 @@
-import type { Task } from "@/types"
+import type { Task, TimerMode } from "@/types"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333"
 
@@ -99,8 +99,24 @@ export const tasksApi = {
 }
 
 
-export function recordTaskFocus(taskId: string, durationMinutes: number, clientSessionId: string) {
-  return request("/sessions", {
-    method: "POST", body: { taskId, durationMinutes, clientSessionId, type: "focus" },
-  })
+export interface SessionInput {
+  clientSessionId: string
+  type: TimerMode
+  durationMinutes: number
+  taskId?: string
+}
+
+// Resumo da conta como a API devolve em GET /sessions/stats.
+export interface SessionStats {
+  focusTimeToday: string
+  sessionsToday: number
+  focusSessionsToday: number
+  streak: number
+  averagePerDay: string
+  last7Days: { day: string; minutes: number }[]
+}
+
+export const sessionsApi = {
+  record: (input: SessionInput) => request<unknown>("/sessions", { method: "POST", body: input }),
+  stats: () => request<SessionStats>("/sessions/stats"),
 }

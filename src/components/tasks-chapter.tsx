@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 import { Capitulo } from "@/components/routines/capitulo"
 import { ListaDeTarefas, type Tarefa } from "@/components/routines/lista-de-tarefas"
+import type { useSessionSync } from "@/hooks/useSessionSync"
 import type { useTasks } from "@/hooks/useTasks"
 import { Botao } from "@/components/routines/botao"
 import { useSettings } from "@/hooks/useSettings"
@@ -29,11 +30,13 @@ function resumo(tarefas: Tarefa[]) {
 interface TasksChapterProps {
   celular?: boolean
   list: ReturnType<typeof useTasks>
+  sync: ReturnType<typeof useSessionSync>
+  userId?: string
   activeTaskId: string | null
   setActiveTask: (id: string | null) => void
 }
 
-export function TasksChapter({ celular = false, list, activeTaskId, setActiveTask }: TasksChapterProps) {
+export function TasksChapter({ celular = false, list, sync, userId, activeTaskId, setActiveTask }: TasksChapterProps) {
   const { settings } = useSettings()
   const tarefas = useMemo(() => list.items.map(paraTarefa), [list.items])
 
@@ -49,7 +52,7 @@ export function TasksChapter({ celular = false, list, activeTaskId, setActiveTas
         </Capitulo>
       </div>
       {list.error && <p role="alert">{list.error}</p>}
-      {list.focusFailed && <p role="alert">O foco terminou, mas a tarefa ainda não foi atualizada. <Botao variante="travessao" onClick={list.retryFocus}>Tentar novamente</Botao></p>}
+      {sync.failed && <p role="alert">Um ciclo concluído ainda não foi salvo na sua conta. <Botao variante="travessao" onClick={sync.retry}>Tentar novamente</Botao></p>}
       {list.loading ? <p role="status">Carregando tarefas…</p> : list.unavailable ? (
         <Botao variante="contorno" onClick={list.reload}>Recarregar tarefas</Botao>
       ) : (
@@ -64,10 +67,16 @@ export function TasksChapter({ celular = false, list, activeTaskId, setActiveTas
             }}
             onRegistrar={id => {
               const task = list.items.find(t => t.id === id)
-              if (task) void list.update(id, {
-                pomodorosCompleted: Math.min(task.pomodorosNeeded, task.pomodorosCompleted + 1),
-                timeSpentMinutes: task.timeSpentMinutes + settings.focusDuration,
-              })
+              if (!task) return
+              // Conta: o registro manual passa pela mesma operação do timer, e a API soma tudo uma vez.
+              if (userId) {
+                sync.record({ id: crypto.randomUUID(), type: "focus", durationMinutes: settings.focusDuration, taskId: id })
+              } else {
+                void list.update(id, {
+                  pomodorosCompleted: Math.min(task.pomodorosNeeded, task.pomodorosCompleted + 1),
+                  timeSpentMinutes: task.timeSpentMinutes + settings.focusDuration,
+                })
+              }
             }}
             onExcluir={async id => {
               if (await list.remove(id) && id === activeTaskId) setActiveTask(null)
