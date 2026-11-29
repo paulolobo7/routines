@@ -65,6 +65,9 @@ async function request<T>(path: string, init: { method?: string; body?: unknown 
       json?.error?.message ?? "Erro inesperado",
     )
   }
+  if (json === null || typeof json !== "object" || !("data" in json)) {
+    throw new ApiError(response.status, "INVALID_RESPONSE", "A API retornou uma resposta inesperada.")
+  }
   return json.data as T
 }
 
