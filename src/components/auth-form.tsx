@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Botao, botaoClasses } from "@/components/routines/botao"
@@ -8,7 +8,7 @@ import { Campo } from "@/components/routines/campo"
 import { Capitulo } from "@/components/routines/capitulo"
 import { Cenario } from "@/components/routines/cenario"
 import { Marca } from "@/components/routines/marca"
-import { signIn, signUp } from "@/lib/auth-client"
+import { signIn, signUp, useSession } from "@/lib/auth-client"
 
 interface AuthFormProps {
   mode: "login" | "register"
@@ -38,6 +38,7 @@ const EMAIL_COMPLETO = /^[^@ ]+@[^@ ]+[.][^@ ]+$/
 // Tela Entrar do design: entrar e criar conta direto sobre a paisagem noturna, sem cartão.
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter()
+  const { data: session } = useSession()
   const texto = TEXTO[mode]
   const criar = mode === "register"
   const [name, setName] = useState("")
@@ -51,6 +52,10 @@ export function AuthForm({ mode }: AuthFormProps) {
   const erroNome = enviado && criar && !name.trim() ? "Informe seu nome." : undefined
   const erroEmail = enviado && !EMAIL_COMPLETO.test(email) ? "Informe um e-mail completo." : undefined
   const erroSenha = enviado && password.length < 8 ? "Use pelo menos 8 caracteres." : undefined
+
+  useEffect(() => {
+    if (session) router.replace("/")
+  }, [router, session])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -71,7 +76,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         return
       }
 
-      router.push("/")
+      router.replace("/")
       router.refresh()
     } catch {
       setError("Não foi possível conectar ao servidor. Tente novamente.")
@@ -79,6 +84,8 @@ export function AuthForm({ mode }: AuthFormProps) {
       setIsLoading(false)
     }
   }
+
+  if (session) return null
 
   return (
     <main>
