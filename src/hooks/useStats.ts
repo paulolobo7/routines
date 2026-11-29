@@ -96,7 +96,8 @@ export function useStats() {
         type: TimerMode, 
         durationMinutes: number,
         clientSessionId: string,
-        taskId?: string
+        taskId?: string,
+        updateLocalTask = true
     ) => {
         const newSession: SessionRecord = {
             id: clientSessionId,
@@ -107,7 +108,7 @@ export function useStats() {
         }
         setSessions(prev => [...(prev || []), newSession])
 
-        if (taskId && type === 'focus') {
+        if (updateLocalTask && taskId && type === 'focus') {
             const raw = localStorage.getItem(LOCAL_STORAGE_KEYS.tasks)
             if (raw) {
                 try {

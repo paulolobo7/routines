@@ -94,3 +94,10 @@ export const tasksApi = {
     return { ...result, tasks: result.tasks.map(toTask) }
   },
 }
+
+
+export function recordTaskFocus(taskId: string, durationMinutes: number, clientSessionId: string) {
+  return request("/sessions", {
+    method: "POST", body: { taskId, durationMinutes, clientSessionId, type: "focus" },
+  })
+}
