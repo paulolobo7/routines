@@ -24,9 +24,10 @@ export function useTasks(userId: string | undefined, sessionPending: boolean) {
     const cycle = pendingFocus?.[0]
     if (!cycle || focusFailed || !userId || saving) return
     let current = true
-    async function send() {
+    // Recebe o ciclo como parâmetro: o TypeScript não mantém o estreitamento dentro da função.
+    async function send(focus: Focus) {
       try {
-        await recordTaskFocus(cycle.taskId, cycle.minutes, cycle.cycleId)
+        await recordTaskFocus(focus.taskId, focus.minutes, focus.cycleId)
       } catch (cause) {
         if (!(cause instanceof ApiError && cause.code === "SESSION_ALREADY_RECORDED")) {
           if (current) setFocusFailed(true)
@@ -34,11 +35,11 @@ export function useTasks(userId: string | undefined, sessionPending: boolean) {
         }
       }
       if (current) {
-        setPendingFocus(items => (items ?? []).filter(item => item.cycleId !== cycle.cycleId))
+        setPendingFocus(items => (items ?? []).filter(item => item.cycleId !== focus.cycleId))
         setRevision(n => n + 1)
       }
     }
-    void send()
+    void send(cycle)
     return () => { current = false }
   }, [userId, pendingFocus, focusFailed, saving, setPendingFocus])
 
