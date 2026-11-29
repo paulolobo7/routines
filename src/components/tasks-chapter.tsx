@@ -3,10 +3,9 @@
 import { useMemo } from "react"
 import { Capitulo } from "@/components/routines/capitulo"
 import { ListaDeTarefas, type Tarefa } from "@/components/routines/lista-de-tarefas"
-import { useActiveTask } from "@/hooks/useActiveTask"
+import type { useTasks } from "@/hooks/useTasks"
+import { Botao } from "@/components/routines/botao"
 import { useSettings } from "@/hooks/useSettings"
-import { useStorage } from "@/hooks/useStorage"
-import { LOCAL_STORAGE_KEYS } from "@/lib/constants"
 import type { Task } from "@/types"
 
 function paraTarefa(task: Task): Tarefa {
@@ -27,17 +26,16 @@ function resumo(tarefas: Tarefa[]) {
   return `${feitas} de ${tarefas.length} concluídas, ${pomodoros} de ${planejados} pomodoros.`
 }
 
-// Capítulo 02 da Tela Foco: "O caminho de hoje", ligado às tarefas do localStorage.
-// Na tela do celular, o capítulo vem sem a frase de resumo, como na Tela Celular.
-export function TasksChapter({ celular = false }: { celular?: boolean }) {
-  const [tasks, setTasks] = useStorage<Task[]>({ key: LOCAL_STORAGE_KEYS.tasks, initialValue: [] })
-  const { activeTaskId, setActiveTask } = useActiveTask()
+interface TasksChapterProps {
+  celular?: boolean
+  list: ReturnType<typeof useTasks>
+  activeTaskId: string | null
+  setActiveTask: (id: string | null) => void
+}
+
+export function TasksChapter({ celular = false, list, activeTaskId, setActiveTask }: TasksChapterProps) {
   const { settings } = useSettings()
-
-  const tarefas = useMemo(() => (tasks ?? []).map(paraTarefa), [tasks])
-
-  const atualiza = (id: string, muda: (task: Task) => Task) =>
-    setTasks((prev) => (prev ?? []).map((task) => (task.id === id ? muda(task) : task)))
+  const tarefas = useMemo(() => list.items.map(paraTarefa), [list.items])
 
   return (
     <section
@@ -50,41 +48,35 @@ export function TasksChapter({ celular = false }: { celular?: boolean }) {
           {celular ? null : resumo(tarefas)}
         </Capitulo>
       </div>
-      <ListaDeTarefas
-        tarefas={tarefas}
-        ativaId={activeTaskId}
-        onFocar={(id) => setActiveTask(activeTaskId === id ? null : id)}
-        onAlternar={(id) => {
-          const task = tasks?.find((t) => t.id === id)
-          if (task && !task.completed && activeTaskId === id) setActiveTask(null)
-          atualiza(id, (t) => ({ ...t, completed: !t.completed }))
-        }}
-        onRegistrar={(id) =>
-          atualiza(id, (t) => ({
-            ...t,
-            pomodorosCompleted: Math.min(t.pomodorosNeeded || 1, (t.pomodorosCompleted || 0) + 1),
-            timeSpentMinutes: (t.timeSpentMinutes || 0) + settings.focusDuration,
-          }))
-        }
-        onExcluir={(id) => {
-          setTasks((prev) => (prev ?? []).filter((t) => t.id !== id))
-          if (activeTaskId === id) setActiveTask(null)
-        }}
-        onAdicionar={(titulo) =>
-          setTasks((prev) => [
-            ...(prev ?? []),
-            {
-              id: Date.now().toString(),
-              title: titulo,
-              pomodorosNeeded: 1,
-              pomodorosCompleted: 0,
-              timeSpentMinutes: 0,
-              completed: false,
-              createdAt: new Date(),
-            },
-          ])
-        }
-      />
+      {list.error && <p role="alert">{list.error}</p>}
+      {list.focusFailed && <p role="alert">O foco terminou, mas a tarefa ainda não foi atualizada. <Botao variante="travessao" onClick={list.retryFocus}>Tentar novamente</Botao></p>}
+      {list.loading ? <p role="status">Carregando tarefas…</p> : list.unavailable ? (
+        <Botao variante="contorno" onClick={list.reload}>Recarregar tarefas</Botao>
+      ) : (
+        <fieldset disabled={list.saving} className="m-0 min-w-0 border-0 p-0">
+          <ListaDeTarefas
+            tarefas={tarefas}
+            ativaId={activeTaskId}
+            onFocar={id => setActiveTask(activeTaskId === id ? null : id)}
+            onAlternar={async id => {
+              const task = list.items.find(t => t.id === id)
+              if (task && await list.update(id, { completed: !task.completed }) && !task.completed && id === activeTaskId) setActiveTask(null)
+            }}
+            onRegistrar={id => {
+              const task = list.items.find(t => t.id === id)
+              if (task) void list.update(id, {
+                pomodorosCompleted: Math.min(task.pomodorosNeeded, task.pomodorosCompleted + 1),
+                timeSpentMinutes: task.timeSpentMinutes + settings.focusDuration,
+              })
+            }}
+            onExcluir={async id => {
+              if (await list.remove(id) && id === activeTaskId) setActiveTask(null)
+            }}
+            onAdicionar={list.add}
+          />
+        </fieldset>
+      )}
+      <p role="status" aria-live="polite">{list.notice}</p>
     </section>
   )
 }

@@ -22,9 +22,9 @@ import { useActiveTask } from "@/hooks/useActiveTask"
 import { useEhCelular } from "@/hooks/useEhCelular"
 import { useNotification } from "@/hooks/useNotification"
 import { useSettings } from "@/hooks/useSettings"
-import { useStorage } from "@/hooks/useStorage"
-import { LOCAL_STORAGE_KEYS } from "@/lib/constants"
-import type { Task, TimerMode } from "@/types"
+import { useSession } from "@/lib/auth-client"
+import { useTasks } from "@/hooks/useTasks"
+import type { TimerMode } from "@/types"
 
 function getGreeting(): string {
   const hour = new Date().getHours()
@@ -55,6 +55,11 @@ interface AvisoDeSessao {
 }
 
 export default function Home() {
+  const { data: session, isPending } = useSession()
+  return <Dashboard key={session?.user.id ?? "guest"} userId={session?.user.id} sessionPending={isPending} />
+}
+
+function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending: boolean }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("timer-section")
   // No celular cada seção é uma tela; a Barra móvel troca entre elas.
@@ -63,13 +68,12 @@ export default function Home() {
   const [aviso, setAviso] = useState<AvisoDeSessao | null>(null)
   // O painel de ajustes abre sobre a abertura, como na Tela Foco.
   const [abertura, setAbertura] = useState<HTMLDivElement | null>(null)
-  const [tasks] = useStorage<Task[]>({
-    key: LOCAL_STORAGE_KEYS.tasks,
-    initialValue: [],
-  })
+  const taskList = useTasks(userId, sessionPending)
+  const tasks = taskList.items
+  const { finishFocus } = taskList
 
   const { recordSession, stats } = useStats()
-  const { activeTaskId } = useActiveTask()
+  const { activeTaskId, setActiveTask } = useActiveTask(userId)
   const { requestPermission } = useNotification()
   const { settings } = useSettings()
 
@@ -86,7 +90,9 @@ export default function Home() {
 
   const handleSessionComplete = useCallback(
     (mode: TimerMode, minutes: number, clientSessionId: string) => {
-      recordSession(mode, minutes, clientSessionId, activeTaskId ?? undefined)
+      const taskId = tasks.find(task => task.id === activeTaskId && !task.completed)?.id
+      recordSession(mode, minutes, clientSessionId, taskId, !userId)
+      if (userId && taskId && mode === "focus") finishFocus(taskId, minutes, clientSessionId)
 
       // Aviso de fim de sessão com o recorte da paisagem do próximo modo.
       if (mode === "focus") {
@@ -107,7 +113,7 @@ export default function Home() {
         })
       }
     },
-    [recordSession, activeTaskId, cycleBefore, duracoes]
+    [recordSession, activeTaskId, cycleBefore, duracoes, tasks, userId, finishFocus]
   )
 
   const timer = useTimer("focus", handleSessionComplete)
@@ -294,7 +300,7 @@ export default function Home() {
         ) : (
           <div className="r-tela">
             {cabecalho}
-            {telaCelular === "tasks-section" ? <TasksChapter celular /> : <WeekChapter stats={stats} celular />}
+            {telaCelular === "tasks-section" ? <TasksChapter list={taskList} celular activeTaskId={activeTaskId} setActiveTask={setActiveTask} /> : <WeekChapter stats={stats} celular />}
           </div>
         )}
         <MobileNavigation activeSection={telaCelular} onNavigate={setTelaCelular} />
@@ -343,7 +349,7 @@ export default function Home() {
       </div>
 
       {/* 02 · Tarefas */}
-      <TasksChapter />
+      <TasksChapter list={taskList} activeTaskId={activeTaskId} setActiveTask={setActiveTask} />
 
       {/* 03 · Semana */}
       <WeekChapter stats={stats} />
