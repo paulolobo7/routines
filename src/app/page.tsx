@@ -1,20 +1,33 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { PomodoroTimer } from "@/components/pomodoro-timer"
-import { StatsCards } from "@/components/stats-card"
-import { TaskList } from "@/components/task-list"
-import { SettingsModal } from "@/components/settings-modal"
+import { TasksChapter } from "@/components/tasks-chapter"
+import { WeekChapter } from "@/components/week-chapter"
+import { Marca } from "@/components/routines/marca"
+import { SettingsPanel } from "@/components/settings-panel"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { MobileNavigation } from "@/components/mobile-navigation"
-import { WelcomeSummary } from "@/components/welcome-summary"
+import { ArcoDoSol } from "@/components/routines/arco-do-sol"
+import { Aviso } from "@/components/routines/aviso"
+import { Botao } from "@/components/routines/botao"
+import { Capitulo } from "@/components/routines/capitulo"
+import { Cenario } from "@/components/routines/cenario"
+import { Lanternas } from "@/components/routines/lanternas"
+import { MODO_DO_TIMER, TIMER_DO_MODO, type Modo } from "@/components/routines/modo"
+import { TarefaEmFoco } from "@/components/routines/tarefa-em-foco"
+import { TrilhaDeModos } from "@/components/routines/trilha-de-modos"
 import { useTimer } from "@/hooks/useTimer"
-import { useStats } from "@/hooks/useStats"
+import { useStats, type StatsData } from "@/hooks/useStats"
 import { useActiveTask } from "@/hooks/useActiveTask"
+import { useEhCelular } from "@/hooks/useEhCelular"
 import { useNotification } from "@/hooks/useNotification"
-import { useStorage } from "@/hooks/useStorage"
+import { useSettings } from "@/hooks/useSettings"
+import { useSession } from "@/lib/auth-client"
+import { useTasks } from "@/hooks/useTasks"
+import { useSessionSync } from "@/hooks/useSessionSync"
+import { useGuestImport } from "@/hooks/useGuestImport"
 import { LOCAL_STORAGE_KEYS } from "@/lib/constants"
-import type { Task, TimerMode } from "@/types"
+import type { TimerMode } from "@/types"
 
 function getGreeting(): string {
   const hour = new Date().getHours()
@@ -24,32 +37,134 @@ function getGreeting(): string {
   return "Boa noite"
 }
 
+// Título e frase de cada modo (Voz e texto do design).
+const TITULO: Record<Modo, string> = {
+  foco: "Hora de focar",
+  curta: "Respire um pouco",
+  longa: "Descanse sem pressa",
+}
+
+const FRASE: Record<Modo, string> = {
+  foco: "Escolha uma tarefa, silencie o resto e acompanhe o sol até o outro lado.",
+  curta: "Levante, beba água e deixe os olhos descansarem.",
+  longa: "Quatro ciclos feitos. Afaste-se da tela por um tempo.",
+}
+
+const STATS_VAZIAS: StatsData = {
+  focusTimeToday: "0m",
+  sessionsToday: 0,
+  focusSessionsToday: 0,
+  streak: 0,
+  averagePerDay: "0m",
+  last7Days: Array.from({ length: 7 }, (_, i) => ({
+    day: new Date(Date.now() - (6 - i) * 86400000).toLocaleDateString("pt-BR", { weekday: "short" }),
+    minutes: 0,
+  })),
+}
+
+interface AvisoDeSessao {
+  modo: Modo
+  titulo: string
+  texto: string
+  acao: string
+}
+
 export default function Home() {
+  const { data: session, isPending } = useSession()
+  return <Dashboard key={session?.user.id ?? "guest"} userId={session?.user.id} sessionPending={isPending} />
+}
+
+function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending: boolean }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("timer-section")
-  const [tasks] = useStorage<Task[]>({
-    key: LOCAL_STORAGE_KEYS.tasks,
-    initialValue: [],
-  })
-
-  const { recordSession, stats } = useStats()
-  const { activeTaskId } = useActiveTask()
+  // No celular cada seção é uma tela; a Barra móvel troca entre elas.
+  const ehCelular = useEhCelular()
+  const [telaCelular, setTelaCelular] = useState("timer-section")
+  const [aviso, setAviso] = useState<AvisoDeSessao | null>(null)
+  // O painel de ajustes abre sobre a abertura, como na Tela Foco.
+  const [abertura, setAbertura] = useState<HTMLDivElement | null>(null)
+  const taskList = useTasks(userId, sessionPending)
+  const tasks = taskList.items
+  // Conta: ciclos e pausas vão para a API e a Semana vem dela. Visitante: histórico local.
+  const sync = useSessionSync(userId, sessionPending, taskList.saving, taskList.reload)
+  const guest = useStats()
+  const recordSession = guest.recordSession
+  const recordAccount = sync.record
+  const stats = userId ? (sync.stats ?? STATS_VAZIAS) : guest.stats
+  const { activeTaskId, setActiveTask } = useActiveTask(userId)
+  const { reload: reloadTasks } = taskList
+  const guestImport = useGuestImport(
+    userId,
+    !sessionPending && !taskList.loading && !taskList.unavailable,
+    useCallback((idMap: Record<string, string>) => {
+      // Preserva a tarefa ativa do visitante: o id local vira o id da conta.
+      try {
+        const guestActive = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.activeTask) ?? "null")
+        if (typeof guestActive === "string" && idMap[guestActive] && !activeTaskId) setActiveTask(idMap[guestActive])
+      } catch {}
+      reloadTasks()
+    }, [activeTaskId, setActiveTask, reloadTasks]),
+  )
   const { requestPermission } = useNotification()
+  const settingsState = useSettings(userId)
+  const { settings } = settingsState
 
-  const handleSessionComplete = useCallback(
-    (mode: TimerMode, minutes: number) => {
-      recordSession(mode, minutes, activeTaskId ?? undefined)
-    },
-    [recordSession, activeTaskId]
+  const duracoes = useMemo<Record<Modo, number>>(
+    () => ({
+      foco: settings.focusDuration,
+      curta: settings.shortBreakDuration,
+      longa: settings.longBreakDuration,
+    }),
+    [settings]
   )
 
-  const timer = useTimer("focus", handleSessionComplete)
+  const [cycleBefore, setCycleBefore] = useState(0)
+
+  const handleSessionComplete = useCallback(
+    (mode: TimerMode, minutes: number, clientSessionId: string) => {
+      const taskId = tasks.find(task => task.id === activeTaskId && !task.completed)?.id
+      if (userId) {
+        recordAccount({ id: clientSessionId, type: mode, durationMinutes: minutes, taskId: mode === "focus" ? taskId : undefined })
+      } else {
+        recordSession(mode, minutes, clientSessionId, taskId, true)
+      }
+
+      // Aviso de fim de sessão com o recorte da paisagem do próximo modo.
+      if (mode === "focus") {
+        const feitas = Math.min(4, cycleBefore + 1)
+        const proximo: Modo = feitas >= 4 ? "longa" : "curta"
+        setAviso({
+          modo: proximo,
+          titulo: "Sessão concluída",
+          texto: (feitas >= 4 ? "Quatro lanternas acesas. " : "") + `${duracoes[proximo]} minutos de pausa.`,
+          acao: "Começar a pausa",
+        })
+      } else {
+        setAviso({
+          modo: "foco",
+          titulo: "Pausa encerrada",
+          texto: "Pronto para o próximo ciclo.",
+          acao: "Voltar ao foco",
+        })
+      }
+    },
+    [recordSession, activeTaskId, cycleBefore, duracoes, tasks, userId, recordAccount]
+  )
+
+  const timer = useTimer(settings, "focus", handleSessionComplete)
+  const { isRunning, start, pause, reset, switchMode, secondsLeft, totalSeconds, cycleCount } = timer
+  const modo = MODO_DO_TIMER[timer.currentMode]
+
+  useEffect(() => {
+    setCycleBefore(cycleCount)
+  }, [cycleCount])
 
   useEffect(() => {
     void requestPermission()
   }, [requestPermission])
 
   useEffect(() => {
+    if (ehCelular) return
     const observer = new IntersectionObserver(
       (entries) => {
         const visibleEntry = entries
@@ -70,124 +185,217 @@ export default function Home() {
     })
 
     return () => observer.disconnect()
-  }, [])
+  }, [ehCelular])
 
-  const { isRunning, start, pause, reset, switchMode } = timer
+  const alternar = useCallback(() => {
+    setAviso(null)
+    if (isRunning) pause()
+    else start()
+  }, [isRunning, pause, start])
 
+  const trocarModo = useCallback(
+    (novo: Modo) => {
+      setAviso(null)
+      switchMode(TIMER_DO_MODO[novo])
+    },
+    [switchMode]
+  )
+
+  // Atalhos: Espaço inicia ou pausa, R reinicia, 1 a 3 trocam o modo. Ignora campos e botões.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || isSettingsOpen) return
       const target = event.target as HTMLElement | null
-      const isTyping =
-        target?.tagName === "INPUT" ||
-        target?.tagName === "TEXTAREA" ||
-        Boolean(target?.isContentEditable)
+      if (target?.closest?.("input,textarea,select,button,[role=button],[role=slider],[contenteditable=true]")) return
 
-      if (isTyping) return
-
-      switch (event.code) {
-        case "Space":
-          event.preventDefault()
-          if (isRunning) {
-            pause()
-          } else {
-            start()
-          }
-          break
-        case "KeyR":
-          event.preventDefault()
-          reset()
-          break
-        case "Digit1":
-          switchMode("focus")
-          break
-        case "Digit2":
-          switchMode("shortBreak")
-          break
-        case "Digit3":
-          switchMode("longBreak")
-          break
+      if (event.code === "Space") {
+        event.preventDefault()
+        alternar()
+      } else if (event.key === "r" || event.key === "R") {
+        reset()
+      } else {
+        const novo = ({ "1": "foco", "2": "curta", "3": "longa" } as const)[event.key as "1" | "2" | "3"]
+        if (novo) trocarModo(novo)
       }
     }
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [isRunning, pause, reset, start, switchMode])
+  }, [alternar, reset, trocarModo, isSettingsOpen])
 
   const scrollToSection = useCallback((sectionId: string) => {
-    const element = document.getElementById(sectionId)
-    if (!element) return
-
-    element.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-      inline: "nearest",
-    })
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" })
   }, [])
 
   const greeting = useMemo(() => getGreeting(), [])
   const activeTask = useMemo(
-    () => tasks?.find((task) => task.id === activeTaskId) ?? null,
+    () => tasks?.find((task) => task.id === activeTaskId && !task.completed) ?? null,
     [activeTaskId, tasks]
   )
 
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <DashboardHeader
-        activeSection={activeSection}
-        currentMode={timer.currentMode}
-        isRunning={timer.isRunning}
-        onNavigate={scrollToSection}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-      />
+  const rotuloBotao = isRunning ? "Pausar" : secondsLeft < totalSeconds ? "Continuar" : "Começar a sessão"
 
-      <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-8 px-4 py-6 pb-28 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
-        <WelcomeSummary greeting={greeting} stats={stats} />
+  const navegar = (secao: string) => (ehCelular ? setTelaCelular(secao) : scrollToSection(secao))
 
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(21rem,25rem)] lg:items-start">
-          <section id="timer-section" className="min-w-0 scroll-mt-24" aria-labelledby="timer-title">
-            <PomodoroTimer
-              timer={timer}
-              focusSessionsToday={stats.focusSessionsToday}
-              activeTaskTitle={activeTask?.title ?? null}
-            />
-          </section>
+  const cabecalho = (
+    <DashboardHeader
+      activeSection={ehCelular ? telaCelular : activeSection}
+      onNavigate={navegar}
+      onOpenSettings={() => setIsSettingsOpen(true)}
+    />
+  )
 
-          <section id="tasks-section" className="min-w-0 scroll-mt-24" aria-labelledby="tasks-title">
-            <TaskList />
-          </section>
-        </div>
+  const trilha = <TrilhaDeModos modo={modo} duracoes={duracoes} onMudar={trocarModo} />
 
-        <section id="stats-section" className="min-w-0 scroll-mt-24" aria-labelledby="stats-title">
-          <div className="mb-4 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase text-primary">
-                Leitura rapida
-              </p>
-              <h2 id="stats-title" className="mt-1 text-xl font-semibold text-foreground">
-                Estatisticas de foco
-              </h2>
+  const arco = (
+    <ArcoDoSol
+      modo={modo}
+      total={totalSeconds}
+      restante={secondsLeft}
+      emAndamento={isRunning}
+      onArrastar={timer.dragTo}
+      onSoltar={timer.endDrag}
+    />
+  )
+
+  const tarefaEmFoco = (
+    <TarefaEmFoco
+      titulo={activeTask?.title}
+      feitos={activeTask?.pomodorosCompleted}
+      planejados={activeTask?.pomodorosNeeded}
+    />
+  )
+
+  const reiniciar = (
+    <Botao variante="travessao" onClick={reset}>
+      Reiniciar
+    </Botao>
+  )
+
+  const avisoDeSessao = aviso ? (
+    <Aviso
+      key={aviso.titulo + stats.focusSessionsToday}
+      modo={aviso.modo}
+      titulo={aviso.titulo}
+      acao={aviso.acao}
+      onAcao={() => {
+        setAviso(null)
+        start()
+      }}
+      onFechar={() => setAviso(null)}
+    >
+      {aviso.texto}
+    </Aviso>
+  ) : null
+
+  const painelDeAjustes = (
+    <SettingsPanel
+      aberto={isSettingsOpen}
+      onFechar={() => setIsSettingsOpen(false)}
+      container={abertura}
+      state={settingsState}
+      onSalvo={() => {
+        setAviso(null)
+        pause()
+        reset()
+      }}
+    />
+  )
+
+  if (ehCelular) {
+    // Tela Celular: timer, tarefas e semana como telas separadas, com a Barra móvel fixa.
+    return (
+      <div className={`r-celular r-modo-${modo}`} ref={setAbertura}>
+        {telaCelular === "timer-section" ? (
+          <div id="timer-section" className="r-tela">
+            <Cenario modo={modo} astro={false} veu="topo" ajuste="xMaxYMax slice" className="r-tela__faixa">
+              {cabecalho}
+              <div className="r-tela__ceu">
+                {trilha}
+                {arco}
+              </div>
+            </Cenario>
+            <div className="r-tela__miolo">
+              <Botao
+                tamanho="grande"
+                className="r-botao--cheio"
+                seta={!isRunning}
+                icone={isRunning ? "pausa" : undefined}
+                onClick={alternar}
+              >
+                {isRunning ? "Pausar" : "Começar a sessão"}
+              </Botao>
+              <div className="r-tela__linha">
+                <Lanternas feitas={cycleCount} />
+                {reiniciar}
+              </div>
+              {/* O aviso de fim de sessão ocupa o lugar da tarefa em foco. */}
+              {avisoDeSessao ?? tarefaEmFoco}
             </div>
           </div>
-          <StatsCards stats={stats} />
-        </section>
-      </main>
+        ) : (
+          <div className="r-tela">
+            {cabecalho}
+            {telaCelular === "tasks-section" ? <TasksChapter list={taskList} sync={sync} guestImport={guestImport} userId={userId} focusMinutes={settings.focusDuration} celular activeTaskId={activeTaskId} setActiveTask={setActiveTask} /> : <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} celular />}
+          </div>
+        )}
+        <MobileNavigation activeSection={telaCelular} onNavigate={setTelaCelular} />
+        {painelDeAjustes}
+      </div>
+    )
+  }
 
-      <footer className="hidden border-t border-border/70 py-8 md:block">
-        <div className="mx-auto max-w-7xl px-6">
-          <p className="text-center text-sm text-muted-foreground">
-            Uma rotina clara, uma sessao por vez.
-          </p>
-        </div>
+  return (
+    <div className={`min-h-screen bg-background text-foreground r-modo-${modo}`}>
+      {/* 01 · Abertura da Tela Foco: paisagem viva, título do modo e Arco do sol. */}
+      <div id="timer-section" className="r-abertura" ref={setAbertura}>
+        <Cenario
+          modo={modo}
+          astro={false}
+          veu="esquerda"
+          paralaxe
+          progresso={(1 - secondsLeft / Math.max(1, totalSeconds)) * 0.55}
+          className="r-abertura__cena"
+        >
+          {cabecalho}
+          <div className="r-abertura__grade">
+            <div className="r-abertura__esq">
+              <div key={modo} className="r-abertura__entra">
+                <Capitulo numero="01" rotulo={greeting} titulo={TITULO[modo]} grande nivel="h1">
+                  {FRASE[modo]}
+                </Capitulo>
+              </div>
+              {trilha}
+              {tarefaEmFoco}
+              <div className="r-abertura__acoes">
+                <Botao tamanho="grande" seta={!isRunning} icone={isRunning ? "pausa" : undefined} onClick={alternar}>
+                  {rotuloBotao}
+                </Botao>
+                {reiniciar}
+              </div>
+              <Lanternas feitas={cycleCount} />
+              <p className="r-abertura__dica">
+                Arraste o sol para adiantar ou voltar. Espaço inicia ou pausa, R reinicia, 1 a 3 trocam o modo.
+              </p>
+            </div>
+            <div className="r-abertura__dir">{arco}</div>
+          </div>
+        </Cenario>
+        {avisoDeSessao ? <div className="r-abertura__aviso">{avisoDeSessao}</div> : null}
+      </div>
+
+      {/* 02 · Tarefas */}
+      <TasksChapter list={taskList} sync={sync} guestImport={guestImport} userId={userId} focusMinutes={settings.focusDuration} activeTaskId={activeTaskId} setActiveTask={setActiveTask} />
+
+      {/* 03 · Semana */}
+      <WeekChapter stats={stats} erro={Boolean(userId) && sync.statsError} />
+
+      <footer className="r-rodape">
+        <Marca size={28} />
+        <span>Uma rotina clara, uma sessão por vez.</span>
       </footer>
 
-      <MobileNavigation activeSection={activeSection} onNavigate={scrollToSection} />
-
-      <SettingsModal
-        open={isSettingsOpen}
-        onOpenChange={setIsSettingsOpen}
-        isTimerRunning={timer.isRunning}
-        onPauseTimer={timer.pause}
-      />
+      {painelDeAjustes}
     </div>
   )
 }

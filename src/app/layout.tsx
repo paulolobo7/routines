@@ -1,7 +1,22 @@
 import type { Metadata, Viewport } from 'next'
+import { Marcellus, Zen_Kaku_Gothic_New } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { ThemeProvider } from 'next-themes'
+
+const marcellus = Marcellus({
+  weight: '400',
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-marcellus',
+})
+
+const zenKaku = Zen_Kaku_Gothic_New({
+  weight: ['400', '500', '700'],
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-texto',
+})
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
   ? new URL(process.env.NEXT_PUBLIC_SITE_URL)
@@ -37,7 +52,10 @@ export const metadata: Metadata = {
     images: ['/opengraph-image'],
   },
   icons: {
-    icon: '/favicon.png',
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.png', type: 'image/png' },
+    ],
     apple: '/favicon.png',
   },
 }
@@ -48,8 +66,8 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f6f8fb' },
-    { media: '(prefers-color-scheme: dark)', color: '#151821' },
+    { media: '(prefers-color-scheme: light)', color: '#eadff0' },
+    { media: '(prefers-color-scheme: dark)', color: '#150f31' },
   ],
 }
 
@@ -59,9 +77,9 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" className={`${marcellus.variable} ${zenKaku.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
           {children}
           <Analytics />
         </ThemeProvider>
