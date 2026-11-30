@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import type { TimerMode } from "@/types";
+import { useState, useEffect, useCallback, useRef } from "react";
+import type { TimerMode, TimerSettings } from "@/types";
 import { useNotification } from "@/hooks/useNotification";
-import { useSettings } from "./useSettings";
 
 interface UseTimerReturn {
     secondsLeft: number;
@@ -35,6 +34,7 @@ function createCycleId(): string {
 }
 
 export function useTimer(
+    settings: TimerSettings,
     initialMode: TimerMode = 'focus',
     onComplete?: (mode: TimerMode, durationMinutes: number, clientSessionId: string) => void
 ): UseTimerReturn {
@@ -50,23 +50,12 @@ export function useTimer(
     const onCompleteRef = useRef(onComplete);
     useEffect(() => { onCompleteRef.current = onComplete; });
 
-    const { settings } = useSettings();
-
-    const totalSeconds = useMemo(() => {
-        if (!settings) {
-            return currentMode === 'focus' ? 25 * 60 
-                 : currentMode === 'shortBreak' ? 5 * 60 
-                 : 15 * 60;
-        }
-
-        if (currentMode === 'focus') {
-            return (settings.focusDuration || 25) * 60;
-        } else if (currentMode === 'shortBreak') {
-            return (settings.shortBreakDuration || 5) * 60;
-        } else {
-            return (settings.longBreakDuration || 15) * 60;
-        }
-    }, [settings, currentMode]);
+    const minutesByMode = {
+        focus: settings.focusDuration,
+        shortBreak: settings.shortBreakDuration,
+        longBreak: settings.longBreakDuration,
+    };
+    const totalSeconds = minutesByMode[currentMode] * 60;
 
     // ─── FIX: Depende de currentMode ALÉM de totalSeconds ───
     // Antes: se dois modos tinham a mesma duração (ex: foco 25min, pausa longa 25min),
