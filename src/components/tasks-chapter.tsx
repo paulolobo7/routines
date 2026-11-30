@@ -83,6 +83,7 @@ export function TasksChapter({ celular = false, list, sync, guestImport, userId,
               const task = list.items.find(t => t.id === id)
               if (task && await list.update(id, { completed: !task.completed }) && !task.completed && id === activeTaskId) setActiveTask(null)
             }}
+            onEditarMeta={(id, meta) => list.update(id, { pomodorosNeeded: meta })}
             onRegistrar={id => {
               const task = list.items.find(t => t.id === id)
               if (!task) return
