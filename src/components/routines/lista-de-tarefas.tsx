@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { Botao } from "@/components/routines/botao"
+import { Campo } from "@/components/routines/campo"
 import { Clareira } from "@/components/routines/clareira"
 import { Icone } from "@/components/routines/icone"
 import { Lanterna } from "@/components/routines/lanternas"
@@ -31,17 +32,21 @@ interface LinhaDeTarefaProps {
   onFocar?: () => void
   onAcoes?: () => void
   onExcluir?: () => void
+  onEditarMeta?: (meta: number) => Promise<boolean>
   onRegistrar?: () => void
 }
 
-function LinhaDeTarefa({ tarefa: t, ativa, nova, onAlternar, onFocar, onAcoes, onExcluir, onRegistrar }: LinhaDeTarefaProps) {
+function LinhaDeTarefa({ tarefa: t, ativa, nova, onAlternar, onFocar, onAcoes, onExcluir, onEditarMeta, onRegistrar }: LinhaDeTarefaProps) {
   const [aberto, setAberto] = useState(false)
-  const [confirmando, setConfirmando] = useState(false)
-  const temMenu = Boolean(onExcluir || onRegistrar)
+  const [acao, setAcao] = useState<"menu" | "excluir" | "meta">("menu")
+  const [meta, setMeta] = useState(t.planejados)
+  const minimo = Math.min(12, Math.max(1, t.feitos))
+  const metaValida = Number.isInteger(meta) && meta >= minimo && meta <= 12
+  const temMenu = Boolean(onExcluir || onRegistrar || onEditarMeta)
 
   function fecha() {
     setAberto(false)
-    setConfirmando(false)
+    setAcao("menu")
   }
 
   return (
@@ -95,12 +100,28 @@ function LinhaDeTarefa({ tarefa: t, ativa, nova, onAlternar, onFocar, onAcoes, o
             return
           }
           setAberto(!aberto)
-          setConfirmando(false)
+          setAcao("menu")
         }}
       />
       {aberto ? (
         <div className="r-linha__acoes">
-          {confirmando ? (
+          {acao === "meta" ? (
+            <>
+              <Campo
+                tipo="passos"
+                rotulo="Pomodoros planejados"
+                valor={meta}
+                min={minimo}
+                max={12}
+                onMudar={valor => setMeta(Number(valor))}
+                erro={metaValida ? undefined : `Escolha um número inteiro de ${minimo} a 12.`}
+              />
+              <Botao variante="travessao" onClick={fecha}>Cancelar</Botao>
+              <Botao disabled={!metaValida} onClick={async () => {
+                if (await onEditarMeta?.(meta)) fecha()
+              }}>Salvar meta</Botao>
+            </>
+          ) : acao === "excluir" ? (
             <>
               <span>Excluir esta tarefa?</span>
               <Botao variante="contorno" onClick={fecha}>
@@ -123,8 +144,14 @@ function LinhaDeTarefa({ tarefa: t, ativa, nova, onAlternar, onFocar, onAcoes, o
                   Registrar pomodoro
                 </Botao>
               ) : null}
+              {onEditarMeta ? (
+                <Botao variante="travessao" onClick={() => {
+                  setMeta(t.planejados)
+                  setAcao("meta")
+                }}>Editar meta</Botao>
+              ) : null}
               {onExcluir ? (
-                <Botao variante="travessao" onClick={() => setConfirmando(true)}>
+                <Botao variante="travessao" onClick={() => setAcao("excluir")}>
                   Excluir
                 </Botao>
               ) : null}
@@ -145,6 +172,7 @@ interface ListaDeTarefasProps {
   // Com onAdicionar aparece o campo de nova tarefa.
   onAdicionar?: (titulo: string) => void | Promise<boolean | void>
   onExcluir?: (id: string) => void
+  onEditarMeta?: (id: string, meta: number) => Promise<boolean>
   onRegistrar?: (id: string) => void
 }
 
@@ -156,6 +184,7 @@ export function ListaDeTarefas({
   onFocar,
   onAcoes,
   onAdicionar,
+  onEditarMeta,
   onExcluir,
   onRegistrar,
 }: ListaDeTarefasProps) {
@@ -180,6 +209,7 @@ export function ListaDeTarefas({
           onFocar={chama(onFocar, t.id)}
           onAcoes={chama(onAcoes, t.id)}
           onExcluir={chama(onExcluir, t.id)}
+          onEditarMeta={onEditarMeta ? meta => onEditarMeta(t.id, meta) : undefined}
           onRegistrar={chama(onRegistrar, t.id)}
         />
       ))}
