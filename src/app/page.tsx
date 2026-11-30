@@ -151,7 +151,7 @@ function Dashboard({ userId, sessionPending }: { userId?: string; sessionPending
     [recordSession, activeTaskId, cycleBefore, duracoes, tasks, userId, recordAccount]
   )
 
-  const timer = useTimer("focus", handleSessionComplete)
+  const timer = useTimer(settings, "focus", handleSessionComplete)
   const { isRunning, start, pause, reset, switchMode, secondsLeft, totalSeconds, cycleCount } = timer
   const modo = MODO_DO_TIMER[timer.currentMode]
 
