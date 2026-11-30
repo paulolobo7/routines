@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { ApiError, tasksApi } from "@/lib/api"
 import { LOCAL_STORAGE_KEYS } from "@/lib/constants"
 import {
-  idsKey, isImportable, readGuestTasks, readImportState, toBatches, writeImportState,
+  idsKey, isImportable, removeImportedTasks, readImportState, toBatches, writeImportState,
 } from "@/lib/guest-import"
 import type { Task } from "@/types"
 
@@ -23,7 +23,8 @@ export function useGuestImport(
   useEffect(() => {
     if (!userId || !ready) return
     const state = readImportState(userId)
-    const pending = readGuestTasks(LOCAL_STORAGE_KEYS.tasks).filter(task => !state.imported.includes(task.id))
+    // Versões anteriores podiam deixar lotes já confirmados na lista do visitante.
+    const pending = removeImportedTasks(LOCAL_STORAGE_KEYS.tasks, new Set(state.imported))
     const valid = pending.filter(isImportable)
     // Adiar vale para este conjunto de ids; uma tarefa nova de visitante volta a ser oferecida.
     setOffer(valid.length && idsKey(valid) !== state.deferred ? { valid, invalid: pending.length - valid.length } : null)
@@ -40,26 +41,17 @@ export function useGuestImport(
     if (!userId || !offer || running) return
     setRunning(true)
     setError("")
-    const idMap: Record<string, string> = {}
     try {
-      // Cada lote confirmado fica registrado: uma falha no meio retoma só os ids restantes.
       for (const batch of toBatches(offer.valid)) {
         const result = await tasksApi.sync(batch)
-        Object.assign(idMap, result.idMap)
-        const state = readImportState(userId)
-        writeImportState(userId, { ...state, imported: [...state.imported, ...batch.map(task => task.id)] })
+        removeImportedTasks(LOCAL_STORAGE_KEYS.tasks, new Set(batch.map(task => task.id)))
+        onImported(result.idMap)
       }
-      // Só depois do último lote tira as tarefas importadas do navegador.
-      const done = new Set(offer.valid.map(task => task.id))
-      const remaining = readGuestTasks(LOCAL_STORAGE_KEYS.tasks).filter(task => !done.has(task.id))
-      localStorage.setItem(LOCAL_STORAGE_KEYS.tasks, JSON.stringify(remaining))
-      window.dispatchEvent(new CustomEvent("routines-storage-sync", { detail: { key: LOCAL_STORAGE_KEYS.tasks } }))
-      onImported(idMap)
       setRevision(n => n + 1)
     } catch (cause) {
       setError(cause instanceof ApiError && cause.status === 401
         ? "Sua sessão expirou. Entre novamente para importar."
-        : "Não foi possível importar tudo. As tarefas continuam neste navegador; tente de novo.")
+        : "A importação parou. Tente novamente para importar as tarefas restantes.")
       setRevision(n => n + 1)
     } finally {
       setRunning(false)

@@ -13,6 +13,17 @@ export function readGuestTasks(storageKey: string): Task[] {
   }
 }
 
+// Relê o armazenamento para preservar tarefas criadas enquanto o lote estava em trânsito.
+export function removeImportedTasks(storageKey: string, ids: Set<string>) {
+  const tasks = readGuestTasks(storageKey)
+  const remaining = tasks.filter(task => !ids.has(task.id))
+  if (remaining.length !== tasks.length) {
+    localStorage.setItem(storageKey, JSON.stringify(remaining))
+    window.dispatchEvent(new CustomEvent("routines-storage-sync", { detail: { key: storageKey } }))
+  }
+  return remaining
+}
+
 // Limites da API: título de 1 a 200 após trim, id local de 1 a 64, 1 a 12 pomodoros planejados
 // e concluídos entre zero e o planejado.
 export function isImportable(task: Task) {
