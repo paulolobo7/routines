@@ -6,7 +6,7 @@ export interface PendingSession {
   type: TimerMode
   durationMinutes: number
   taskId?: string
-  completedAt: string // ISO 8601 com fuso
+  completedAt?: string // Ausente quando a fila legada não registrou o instante.
   invalid?: boolean // a API recusou os dados (400): fica guardado e não trava os demais
 }
 
@@ -29,7 +29,7 @@ function parse(raw: string | null): unknown[] {
 }
 
 // Lê a fila da conta. Entradas antigas, no formato { taskId, minutes, cycleId }, viram focos
-// com o UUID original; o horário de término delas não é conhecido, então usa o de leitura.
+// com o UUID original; o horário de término delas não é conhecido, então o campo é omitido.
 export function readQueue(userId: string): PendingSession[] {
   const current = parse(localStorage.getItem(keyOf(userId))).filter(isPending)
   const legacy = parse(localStorage.getItem(legacyKeyOf(userId)))
@@ -43,7 +43,6 @@ export function readQueue(userId: string): PendingSession[] {
       type: "focus",
       durationMinutes: item.minutes,
       taskId: item.taskId,
-      completedAt: new Date().toISOString(),
     }))
   if (!legacy.length && localStorage.getItem(legacyKeyOf(userId)) === null) return current
   const merged = [...current, ...legacy]

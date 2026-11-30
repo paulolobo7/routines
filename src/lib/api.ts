@@ -108,6 +108,7 @@ export const tasksApi = {
 
 
 export interface SessionInput {
+  completedAt?: string
   clientSessionId: string
   type: TimerMode
   durationMinutes: number

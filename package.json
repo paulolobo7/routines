@@ -26,6 +26,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.2.11",
+    "playwright": "1.65.1",
     "postcss": "^8.5",
     "sharp": "^0.34.5",
     "tailwindcss": "^4.2.0",

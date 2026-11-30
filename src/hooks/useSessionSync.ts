@@ -37,7 +37,7 @@ export function useSessionSync(
     setQueue(next)
   }, [userId])
 
-  const record = useCallback((entry: Omit<PendingSession, "completedAt"> & { completedAt?: string }) => {
+  const record = useCallback((entry: PendingSession) => {
     update(items => items.some(item => item.id === entry.id)
       ? items
       : [...items, { ...entry, completedAt: entry.completedAt ?? new Date().toISOString() }])
@@ -66,6 +66,7 @@ export function useSessionSync(
           type: item.type,
           durationMinutes: item.durationMinutes,
           taskId: item.taskId,
+          completedAt: item.completedAt,
         })
       } catch (cause) {
         const status = cause instanceof ApiError ? cause.status : 0
