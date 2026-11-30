@@ -2,9 +2,9 @@
 import { useStorage } from "./useStorage"
 import { LOCAL_STORAGE_KEYS } from "@/lib/constants"
 
-export function useActiveTask(){
+export function useActiveTask(userId?: string){
     const [activeTaskId, setActiveTaskId] = useStorage<string | null>({
-        key: LOCAL_STORAGE_KEYS.activeTask,
+        key: userId ? LOCAL_STORAGE_KEYS.activeTask + ":" + userId : LOCAL_STORAGE_KEYS.activeTask,
         initialValue: null
     })
 

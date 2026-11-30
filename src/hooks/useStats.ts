@@ -95,10 +95,12 @@ export function useStats() {
     const recordSession = useCallback((
         type: TimerMode, 
         durationMinutes: number,
-        taskId?: string
+        clientSessionId: string,
+        taskId?: string,
+        updateLocalTask = true
     ) => {
         const newSession: SessionRecord = {
-            id: Date.now().toString(),
+            id: clientSessionId,
             type,
             durationMinutes,
             completedAt: new Date().toISOString(),
@@ -106,14 +108,22 @@ export function useStats() {
         }
         setSessions(prev => [...(prev || []), newSession])
 
-        if (taskId && type === 'focus') {
+        if (updateLocalTask && taskId && type === 'focus') {
             const raw = localStorage.getItem(LOCAL_STORAGE_KEYS.tasks)
             if (raw) {
                 try {
                     const tasks = parseTasks(raw)
                     const updated = tasks.map((t) =>
                         t.id === taskId
-                           ? {...t, timeSpentMinutes: (t.timeSpentMinutes || 0) + durationMinutes}
+                           ? {
+                               ...t,
+                               timeSpentMinutes: (t.timeSpentMinutes || 0) + durationMinutes,
+                               // Cada foco concluído acende um pomodoro da tarefa, até o planejado.
+                               pomodorosCompleted: Math.min(
+                                   t.pomodorosNeeded || 1,
+                                   (t.pomodorosCompleted || 0) + 1
+                               ),
+                             }
                            : t
                     )
                     localStorage.setItem(LOCAL_STORAGE_KEYS.tasks, JSON.stringify(updated))
