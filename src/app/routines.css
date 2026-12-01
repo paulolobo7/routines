@@ -466,6 +466,37 @@
   }
   .r-celular .r-sobre {
     position: fixed;
+    align-items: center;
+    padding: max(var(--space-3), env(safe-area-inset-top))
+      max(var(--space-3), env(safe-area-inset-right))
+      max(var(--space-3), env(safe-area-inset-bottom))
+      max(var(--space-3), env(safe-area-inset-left));
+  }
+  .r-celular .r-painel {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-4);
+  }
+  .r-celular .r-painel__corpo {
+    gap: var(--space-1);
+    margin-top: var(--space-3);
+  }
+  .r-celular .r-passos {
+    gap: var(--space-1);
+  }
+  .r-celular .r-passos input {
+    width: 2ch;
+  }
+  .r-celular .r-passos span {
+    margin-right: 0;
+  }
+  @media (max-width: 360px) {
+    .r-celular .r-painel__acoes {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+    }
   }
 }
 
