@@ -17,7 +17,6 @@ node_modules
 
 # Local docs/notes
 *.md
-!README.md
 
 # Build outputs and caches
 out/
@@ -38,3 +37,11 @@ pnpm-debug.log*
 .claude/
 .codex/
 .agents/
+
+# Documentation kept on the development branch
+/docs/
+/spec/
+/specs/
+/task/
+/tasks/
+/aprendizado/
