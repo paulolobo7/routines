@@ -5,9 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Botao, botaoClasses } from "@/components/routines/botao"
 import { Campo } from "@/components/routines/campo"
-import { Capitulo } from "@/components/routines/capitulo"
-import { Cenario } from "@/components/routines/cenario"
-import { Marca } from "@/components/routines/marca"
+import { AuthLayout } from "@/components/auth-layout"
 import { signIn, signUp, useSession } from "@/lib/auth-client"
 
 interface AuthFormProps {
@@ -88,53 +86,44 @@ export function AuthForm({ mode }: AuthFormProps) {
   if (session) return null
 
   return (
-    <main>
-      <Cenario modo="longa" veu="esquerda" paralaxe className="r-entrar">
-        <div className="r-entrar__coluna">
-          <Link href="/" aria-label="Voltar ao Routines">
-            <Marca size={40} />
-          </Link>
-          <Capitulo rotulo={texto.rotulo} titulo={texto.titulo} grande nivel="h1">
-            {texto.frase}
-          </Capitulo>
-          <form className="r-entrar__form" onSubmit={handleSubmit} noValidate>
-            {criar ? (
-              <Campo rotulo="Nome" name="name" autoComplete="name" valor={name} erro={erroNome} onMudar={(v) => setName(String(v))} />
-            ) : null}
-            <Campo
-              rotulo="E-mail"
-              tipo="email"
-              name="email"
-              autoComplete="email"
-              valor={email}
-              erro={erroEmail}
-              onMudar={(v) => setEmail(String(v))}
-            />
-            <Campo
-              rotulo="Senha"
-              tipo="password"
-              name="password"
-              autoComplete={criar ? "new-password" : "current-password"}
-              valor={password}
-              erro={erroSenha}
-              ajuda={criar ? "Pelo menos 8 caracteres." : undefined}
-              onMudar={(v) => setPassword(String(v))}
-            />
-            <Botao type="submit" seta tamanho="grande" disabled={isLoading} aria-busy={isLoading}>
-              {texto.enviar}
-            </Botao>
-            {error ? (
-              <p role="alert" className="r-entrar__erro">
-                {error}
-              </p>
-            ) : null}
-            <Link href={texto.alternativaHref} className={botaoClasses("travessao")}>
-              <span className="r-botao__traco" aria-hidden="true" />
-              <span>{texto.alternativa}</span>
-            </Link>
-          </form>
-        </div>
-      </Cenario>
-    </main>
+    <AuthLayout rotulo={texto.rotulo} titulo={texto.titulo} descricao={texto.frase}>
+      <form className="r-entrar__form" onSubmit={handleSubmit} noValidate>
+        {criar ? (
+          <Campo rotulo="Nome" name="name" autoComplete="name" valor={name} erro={erroNome} onMudar={(v) => setName(String(v))} />
+        ) : null}
+        <Campo
+          rotulo="E-mail"
+          tipo="email"
+          name="email"
+          autoComplete="email"
+          valor={email}
+          erro={erroEmail}
+          onMudar={(v) => setEmail(String(v))}
+        />
+        <Campo
+          rotulo="Senha"
+          tipo="password"
+          name="password"
+          autoComplete={criar ? "new-password" : "current-password"}
+          valor={password}
+          erro={erroSenha}
+          ajuda={criar ? "Pelo menos 8 caracteres." : undefined}
+          onMudar={(v) => setPassword(String(v))}
+        />
+        <Botao type="submit" seta tamanho="grande" disabled={isLoading} aria-busy={isLoading}>
+          {texto.enviar}
+        </Botao>
+        {error ? (
+          <p role="alert" className="r-entrar__erro">
+            {error}
+          </p>
+        ) : null}
+        {!criar && <Link href="/recuperar-senha" className={botaoClasses("travessao")}>Esqueci minha senha</Link>}
+        <Link href={texto.alternativaHref} className={botaoClasses("travessao")}>
+          <span className="r-botao__traco" aria-hidden="true" />
+          <span>{texto.alternativa}</span>
+        </Link>
+      </form>
+    </AuthLayout>
   )
 }
